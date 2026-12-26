@@ -1,0 +1,114 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: stock-task
+  namespace: stock-task
+spec:
+  type: ClusterIP
+  selector: {app: stock-task}
+  ports:
+    - {name: http, port: 80, targetPort: http}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: stock-task
+  namespace: stock-task
+spec:
+  replicas: 1
+  revisionHistoryLimit: 4
+  minReadySeconds: 4
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: {maxUnavailable: 0, maxSurge: 1}
+  selector:
+    matchLabels: {app: stock-task}
+  template:
+    metadata:
+      labels: {app: stock-task}
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 40
+      # During updates the RWO disk must remain on the same node. The first
+      # replica matches its own selector and can be scheduled on any node.
+      affinity:
+        podAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - labelSelector:
+                matchLabels: {app: stock-task}
+              topologyKey: kubernetes.io/hostname
+      securityContext:
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        runAsNonRoot: true
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: web
+          image: &image stock-task:local
+          imagePullPolicy: IfNotPresent
+          env:
+            - {name: STOCK_PUBLIC_HOST, value: stocks.example.com}
+            - {name: STOCK_CLASSIC_HOST, value: classic.example.com}
+            - {name: STOCK_HEARTBEAT, value: /tmp/stock-task-collector.alive}
+            - {name: MALLOC_ARENA_MAX, value: "2"}
+          ports: [{name: http, containerPort: 8080}]
+          lifecycle:
+            preStop:
+              exec:
+                command: ["sleep", "4"]
+          resources:
+            requests: {cpu: 50m, memory: 128Mi}
+            limits: {cpu: "2", memory: 512Mi}
+          readinessProbe:
+            httpGet: {path: /healthz, port: http}
+            periodSeconds: 5
+            timeoutSeconds: 4
+          livenessProbe:
+            httpGet: {path: /healthz, port: http}
+            initialDelaySeconds: 25
+            periodSeconds: 20
+            timeoutSeconds: 5
+          securityContext: &security
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          volumeMounts: &mounts
+            - {name: data, mountPath: /data}
+            - {name: tmp, mountPath: /tmp}
+        - name: collector
+          image: *image
+          imagePullPolicy: IfNotPresent
+          command: ["python", "-m", "server.worker"]
+          env:
+            - name: STOCK_KEYRING
+              valueFrom:
+                secretKeyRef: {name: stock-task-credentials, key: STOCK_KEYRING, optional: true}
+            - name: OPENDART_API
+              valueFrom:
+                secretKeyRef: {name: stock-task-credentials, key: OPENDART_API, optional: true}
+            - {name: STOCK_HEARTBEAT, value: /tmp/stock-task-collector.alive}
+            - {name: MALLOC_ARENA_MAX, value: "2"}
+            - {name: MALLOC_TRIM_THRESHOLD_, value: "65536"}
+            - {name: MALLOC_MMAP_THRESHOLD_, value: "131072"}
+          livenessProbe:
+            exec:
+              command:
+                - python
+                - -S
+                - -c
+                - "import os,time,sys; sys.exit(time.time()-os.stat(os.environ['STOCK_HEARTBEAT']).st_mtime>90)"
+            initialDelaySeconds: 90
+            periodSeconds: 45
+            failureThreshold: 3
+            timeoutSeconds: 5
+          resources:
+            requests: {cpu: 50m, memory: 96Mi}
+            limits: {cpu: "1", memory: 512Mi}
+          securityContext: *security
+          volumeMounts: *mounts
+      volumes:
+        - name: data
+          persistentVolumeClaim: {claimName: market-data}
+        - name: tmp
+          emptyDir: {medium: Memory, sizeLimit: 32Mi}

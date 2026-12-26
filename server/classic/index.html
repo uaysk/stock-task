@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>기업조회</title>
+<style>
+:root{--bg:#0e1116;--surface:#171b22;--surface2:#1f242d;--border:#2a303a;--text:#f2f4f8;--text2:#c3cad6;--text3:#9aa3b2;--gain:#2FD98A;--loss:#FF5C72;--y:#FFD54A}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0 auto;max-width:560px;background:var(--bg);color:var(--text);font-family:-apple-system,'Noto Sans KR','Malgun Gothic',sans-serif;font-size:14px;padding-bottom:90px}
+.tabular{font-variant-numeric:tabular-nums}
+.up{color:var(--gain)}.down{color:var(--loss)}
+header.app-header{position:sticky;top:0;z-index:20;height:56px;background:var(--bg);padding:0 16px;display:flex;align-items:center;justify-content:space-between}
+header h1{font-size:17px;margin:0;font-weight:800}
+.hbtns{display:flex;gap:8px}
+.icon-btn{min-width:36px;height:36px;border-radius:10px;background:var(--surface2);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;color:var(--text);cursor:pointer;padding:0 10px;font-size:13px;font-weight:700}
+.container{padding:0 16px}
+.search-row{position:sticky;top:56px;z-index:15;background:var(--bg);padding:4px 0 10px;position:sticky}
+.search-row input{width:100%;background:var(--surface);border:1px solid var(--border);color:var(--text);border-radius:12px;padding:11px 36px 11px 14px;font-size:14px;font-family:inherit}
+.search-clear{position:absolute;right:8px;top:calc(50% - 3px);transform:translateY(-50%);width:24px;height:24px;border-radius:50%;border:none;background:var(--surface2);color:var(--text2);cursor:pointer;display:none}
+.tabs{display:flex;gap:6px;overflow-x:auto;margin-bottom:10px;padding-bottom:2px}
+.tab{flex:0 0 auto;padding:7px 12px;border-radius:999px;background:var(--surface);border:1px solid var(--border);color:var(--text2);font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}
+.tab.active{background:var(--text);color:var(--bg);border-color:var(--text)}
+.sort-row{display:flex;justify-content:flex-end;margin-bottom:10px}
+select,input,textarea{font-family:inherit}
+.sort-row select{background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:8px;font-size:12px;padding:6px 8px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:14px;margin-bottom:12px;position:relative;overflow:hidden}
+.c-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;cursor:pointer}
+.c-name{font-size:16px;font-weight:800}
+.badge{font-size:10px;font-weight:800;padding:2px 6px;border-radius:5px;color:#0e1116;margin-left:5px;vertical-align:2px}
+.c-sub{font-size:11.5px;color:var(--text2);margin-top:3px;font-weight:600}
+.c-price{text-align:right;font-size:12px;color:var(--text2)}
+.c-price b{color:var(--y);font-size:15px}
+.prev{position:relative;margin-top:10px;cursor:pointer;min-height:80px}
+.prev.empty{display:flex;align-items:center;justify-content:center;border:1px dashed var(--border);border-radius:10px}
+.ratio{text-align:center;font-size:11.5px;color:var(--text2);margin-bottom:6px}
+.ratio b{color:var(--y);font-weight:800}
+.chart-t{font-size:10px;font-weight:700;color:var(--text3);text-align:center;margin-bottom:2px}
+canvas.ch{width:100%;height:80px;display:block}
+.hint{text-align:center;font-size:10px;color:var(--text3);margin-top:6px}
+.legend{display:flex;justify-content:center;gap:12px;font-size:11px;color:var(--text2);margin-top:4px}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:4px}
+.ribbon{position:absolute;top:30%;left:-6%;right:-6%;z-index:6;background:rgba(255,92,114,.94);color:#fff;display:flex;align-items:center;justify-content:center;text-align:center;padding:8px;height:40%;min-height:44px;max-height:68px;overflow:hidden;font-size:15px;font-weight:800;line-height:1.3;transform:rotate(-15deg);box-shadow:0 4px 14px rgba(0,0,0,.45);pointer-events:none}
+.feat{margin-top:10px;font-size:12.5px;line-height:1.55;color:var(--text);white-space:pre-wrap;background:var(--surface2);border-radius:10px;padding:9px 10px}
+.line{margin-top:8px;font-size:12px;color:var(--text2)}
+.line b{color:var(--y)}
+.c-btns{display:flex;gap:8px;margin-top:10px}
+.btn{flex:1;padding:11px;border-radius:12px;font-size:14px;font-weight:700;border:1px solid var(--border);cursor:pointer;text-align:center;background:var(--surface2);color:var(--text)}
+.btn.primary{background:var(--text);color:var(--bg);border-color:var(--text)}
+.btn.danger{background:transparent;color:var(--loss);border-color:var(--loss)}
+.btn.sm{flex:0 0 auto;padding:9px 14px;font-size:13px}
+.empty-state{text-align:center;color:var(--text3);padding:50px 0}
+table.ft{width:100%;border-collapse:collapse;font-size:10.5px;margin-bottom:6px}
+.ft th,.ft td{padding:5px 6px;text-align:right;white-space:nowrap;border-bottom:1px solid rgba(122,134,153,.2)}
+.ft th{color:var(--text2);font-weight:700}
+.ft td:first-child,.ft th:first-child{text-align:left;color:var(--text2)}
+.tw{overflow-x:auto;border:1px solid rgba(122,134,153,.28);border-radius:10px;margin-bottom:6px}
+.fab{position:fixed;right:18px;bottom:22px;z-index:30;width:56px;height:56px;border-radius:50%;background:var(--text);color:var(--bg);font-size:26px;border:none;box-shadow:0 8px 24px rgba(0,0,0,.5);cursor:pointer}
+.stt{position:fixed;left:18px;bottom:24px;z-index:30;width:46px;height:46px;border-radius:50%;background:var(--surface2);color:var(--text);border:1px solid var(--border);font-size:20px;display:none;cursor:pointer}
+.stt.show{display:block}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.62);display:none;align-items:flex-end;justify-content:center;z-index:50}
+.overlay.open{display:flex}
+.overlay.top{z-index:90;align-items:center}
+.sheet{width:100%;max-width:560px;max-height:92vh;overflow-y:auto;background:var(--surface);border-radius:20px 20px 0 0;padding:18px 16px 24px;border-top:1px solid var(--border)}
+.sheet h2{font-size:17px;margin:0 0 14px;font-weight:800}
+.field{margin-bottom:12px}
+.field label{display:block;font-size:12px;color:var(--text2);margin-bottom:5px;font-weight:700}
+.field input,.field select,.field textarea{width:100%;background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:10px;padding:10px 11px;font-size:14px}
+.row2{display:flex;gap:10px}.row2 .field{flex:1}
+.chips{display:flex;gap:6px}
+.chip{flex:1;text-align:center;padding:9px 4px;border-radius:9px;border:1.5px solid var(--border);color:var(--text2);font-size:12px;font-weight:700;cursor:pointer}
+.sec{display:flex;justify-content:space-between;align-items:center;margin:18px 0 8px;font-size:13px;font-weight:800}
+.sec button{background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:6px 10px;font-size:12px;font-weight:700;cursor:pointer}
+.hr{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--border);font-size:12.5px}
+.hr .d{font-weight:800;min-width:62px}.hr .t{flex:1;color:var(--text2)}
+.hr .t b{color:var(--y)}
+.hr button{background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:7px;padding:4px 8px;font-size:11px;cursor:pointer}
+.fl{display:flex;align-items:center;gap:8px;margin-bottom:7px}
+.fl .chip{flex:0 0 84px}
+.fl input{flex:1;background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:9px 10px;font-size:12px}
+.fgh,.fgr{display:grid;grid-template-columns:30px 1fr 1fr 1fr 1fr;gap:5px;align-items:center}
+.fgh{font-size:9px;color:var(--text3);font-weight:700;padding-bottom:3px}
+.fgr{padding:4px 0}.fgr span{font-size:11.5px;font-weight:700;color:var(--text2)}
+.fgr input,.eqr input{width:100%;background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:6px;padding:6px 4px;font-size:11.5px;text-align:right}
+.yt{font-size:13px;font-weight:800;margin:14px 0 5px;padding-top:10px;border-top:1px solid var(--border)}
+.yt:first-child{border-top:none;margin-top:0;padding-top:0}
+.eqr{display:grid;grid-template-columns:60px 1fr;gap:8px;align-items:center;padding:5px 0;font-size:12px;color:var(--text2)}
+.note{font-size:11.5px;color:var(--text3);line-height:1.6;margin-bottom:12px}
+.toast{position:fixed;bottom:100px;left:50%;transform:translateX(-50%);background:var(--surface2);border:1px solid var(--border);padding:10px 18px;border-radius:20px;font-size:13px;z-index:120;opacity:0;transition:opacity .3s;pointer-events:none;max-width:86%;text-align:center}
+.toast.show{opacity:1}
+.cf{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:20px;width:86%;max-width:340px}
+.cf p{margin:0 0 16px;font-size:14px;line-height:1.5}
+.cf .row{display:flex;gap:8px}
+textarea.big{min-height:90px;font-size:12px}
+.acts{display:flex;gap:10px;margin-top:14px}
+</style>
+</head>
+<body>
+<header class="app-header">
+  <h1>🔎 기업조회</h1>
+  <div class="hbtns">
+    <div class="icon-btn" data-click="showDividendPopup">📅 배당</div>
+    <div class="icon-btn" data-click="openOv" data-arg="settingsOverlay">⚙️</div>
+  </div>
+</header>
+
+<div class="container">
+  <div class="search-row">
+    <input type="text" id="searchInput" placeholder="종목명, 코드, 업종, 기업특징 검색" data-input="onSearch">
+    <button class="search-clear" id="searchClear" data-click="clearSearch">✕</button>
+  </div>
+  <div class="tabs" id="tabs"></div>
+  <div class="sort-row">
+    <select id="sortSelect" data-change="sortList">
+      <option value="name" selected>이름순</option>
+      <option value="opinion">투자의견순 (상→중→하)</option>
+      <option value="niRatio">당기순이익률순 (전년대비)</option>
+      <option value="pbr">PBR 낮은순</option>
+      <option value="div">배당율순</option>
+      <option value="finOld">최근 분기 기업실적 미입력순</option>
+    </select>
+  </div>
+  <div id="list"><div class="empty-state">기업 정보를 불러오는 중…</div></div>
+</div>
+
+<button class="fab" data-click="openEdit">+</button>
+<button class="stt" id="stt" data-click="scrollUp">↑</button>
+
+<!-- 기업 추가/수정 -->
+<div class="overlay" id="editOverlay"><div class="sheet" id="editSheet">
+  <h2 id="editTitle">기업 추가</h2>
+  <div class="field"><label>투자의견</label><div class="chips" id="opRow"></div></div>
+  <div class="field"><label>종목명</label><input id="fName" placeholder="예: 삼성전자"></div>
+  <div class="row2">
+    <div class="field"><label>종목코드</label><input id="fCode" data-blur="checkDupCode" placeholder="005930"></div>
+    <div class="field"><label>시장구분</label><select id="fMarket"><option value="">선택 안 함</option><option>코스피</option><option>코스닥</option><option>기타</option></select></div>
+  </div>
+  <div class="row2">
+    <div class="field"><label>업종</label><input id="fSector" placeholder="예: 반도체"></div>
+    <div class="field"><label>현재가 (선택, PER·PBR 계산용)</label><input type="number" id="fPrice" step="any" data-input="renderDivList"></div>
+  </div>
+  <div class="field"><label>기업특징</label><textarea id="fFeatures" rows="4" placeholder="사업 내용, 강점, 리스크 등"></textarea></div>
+
+  <div class="sec"><span>재무실적 (표 5분기 · 그래프 8분기)</span><button data-click="openFin">일괄 입력</button></div>
+  <div id="finSummary"></div>
+
+  <div class="sec"><span>배당기준일</span></div>
+  <div style="display:flex;gap:8px">
+    <input type="date" id="dDate" style="flex:1;min-width:0;background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:10px;padding:10px">
+    <input type="number" id="dAmt" step="any" placeholder="배당금(원)" style="flex:1;min-width:0;background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:10px;padding:10px">
+    <div class="btn sm" id="dBtn" data-click="addDiv">추가</div>
+  </div>
+  <div id="divList" style="margin-top:8px"></div>
+
+  <div class="sec"><span>특이사항</span></div>
+  <div id="flagRows"></div>
+
+  <div class="sec"><span>메모</span></div>
+  <div style="display:flex;gap:8px">
+    <input id="mInput" placeholder="메모 내용" style="flex:1;background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:10px;padding:10px">
+    <div class="btn sm" data-click="addMemo">추가</div>
+  </div>
+  <div id="memoList" style="margin-top:8px"></div>
+
+  <div class="acts">
+    <div class="btn" data-click="closeOv" data-arg="editOverlay">취소</div>
+    <div class="btn primary" data-click="saveEdit">저장</div>
+  </div>
+  <div class="acts" id="delRow" style="display:none"><div class="btn danger" data-click="delCompany">이 기업 삭제</div></div>
+</div></div>
+
+<!-- 재무 일괄 입력 -->
+<div class="overlay" id="finOverlay"><div class="sheet">
+  <h2>재무실적 일괄 입력 (최근 5년)</h2>
+  <div class="field" style="margin-bottom:10px"><label>사진으로 입력 (HTS 재무추이 · 분기 화면)</label>
+    <div class="acts" style="margin:0 0 0"><div class="btn" data-click="finCam">📷 카메라로 촬영</div><div class="btn" data-click="finPhoto">🖼 사진 선택</div></div>
+    <input type="file" id="finCam" accept="image/*" capture="environment" style="display:none" data-change="finFromPhoto">
+    <input type="file" id="finPhoto" accept="image/*" style="display:none" data-change="finFromPhoto">
+    <input type="password" id="apiKey" placeholder="Claude API 키 (sk-ant-…) · 사진 전송 시 사용" style="margin-top:6px" autocomplete="off">
+    <div class="note" id="finPhotoMsg" style="margin:6px 0 0">사진을 고르면 아래 표가 자동으로 채워져요. 값을 확인하고 [반영] → 기업 화면에서 [저장]을 눌러주세요.</div>
+  </div>
+  <div class="note">분기를 모두 비우면 삭제돼요. 영업이익·당기순이익은 둘 다 있어야 저장돼요. 배당율·발행주식수는 선택이에요.</div>
+  <div id="finGrid"></div>
+  <div class="yt">연도별 자본총계 (억원, PBR·ROE 계산용)</div>
+  <div id="eqGrid"></div>
+  <div class="acts"><div class="btn" data-click="closeOv" data-arg="finOverlay">취소</div><div class="btn primary" data-click="saveFin">반영</div></div>
+</div></div>
+
+<!-- 배당 팝업 -->
+<div class="overlay" id="divOverlay"><div class="sheet">
+  <h2 id="divTitle">📅 배당예정</h2>
+  <div id="divPopup"></div>
+  <div class="acts"><div class="btn primary" data-click="closeOv" data-arg="divOverlay">확인</div></div>
+</div></div>
+
+<!-- 설정 -->
+<div class="overlay" id="settingsOverlay"><div class="sheet">
+  <h2>데이터 관리</h2>
+  <div class="note">기업·시세·실적·배당은 서버에서 자동으로 갱신돼요. 직접 수정한 항목과 메모는 이 브라우저에 저장되며 백업에는 개인 변경분만 담겨요.</div><div class="note" id="progress" role="status"></div>
+  <div class="note" id="dartStatus"></div>
+  <details id="dartSettings" style="margin:0 0 16px;border:1px solid var(--border);border-radius:12px;padding:12px">
+    <summary style="cursor:pointer;font-weight:700">OpenDART API 키 변경</summary>
+    <form id="dartForm" method="post" autocomplete="off">
+      <div class="note" style="margin-top:10px">두 사이트의 공시 수집에 함께 쓰는 키예요. 새 키로 조회에 성공하면 교체돼요.</div>
+      <div class="field"><label for="currentDartKey">현재 API 키</label><input id="currentDartKey" type="password" autocomplete="off" pattern="[a-zA-Z0-9]{40}" required title="영문과 숫자 40자리" placeholder="현재 키 40자리"></div>
+      <div class="field"><label for="dartKey">새 API 키</label><input id="dartKey" type="password" autocomplete="new-password" pattern="[a-zA-Z0-9]{40}" required title="영문과 숫자 40자리" placeholder="새 키 40자리"></div>
+      <button type="submit" class="btn primary" style="width:100%">확인 후 교체</button>
+      <div role="status" class="note" id="dartResult" style="margin:8px 0 0"></div>
+    </form>
+  </details>
+  <div class="acts" style="margin-top:0"><div class="btn" data-click="copyJson">JSON 복사</div><div class="btn" data-click="downloadJson">파일로 저장</div></div>
+  <div class="field" style="margin-top:14px"><label>가져오기 (붙여넣기)</label><textarea class="big" id="importText" placeholder="JSON 붙여넣기"></textarea></div>
+  <div class="acts" style="margin-top:0"><div class="btn" data-click="pasteImport">붙여넣은 내용 가져오기</div></div>
+  <div class="acts" style="margin-top:12px"><div class="btn" data-click="migrateOld">기존 투자관리 데이터 자동 가져오기</div></div>
+  <div class="field" style="margin-top:12px"><label>상장기업 목록 불러오기 (KRX CSV/엑셀·HTML)</label><input type="file" id="listFile" accept=".csv,.xls,.html,.htm,.txt,.tsv" data-change="importListing"></div>
+  <div class="field" style="margin-top:12px"><label>가져오기 (파일)</label><input type="file" id="importFile" accept=".json,application/json" data-change="importFile"></div>
+  <div class="note" id="divMsg" role="status"></div>
+  <div class="field"><label>PC 스크립트 결과 가져오기 (dart_dividends.json)</label><input type="file" id="divFile" accept=".json,application/json" data-change="importDivFile"></div>
+  <div class="acts"><div class="btn danger" data-click="resetAll">전체 초기화</div><div class="btn" data-click="closeOv" data-arg="settingsOverlay">닫기</div></div>
+</div></div>
+
+<!-- 확인 -->
+<div class="overlay top" id="cfOverlay"><div class="cf"><p id="cfMsg"></p><div class="row"><div class="btn" id="cfNo">취소</div><div class="btn primary" id="cfOk">확인</div></div></div></div>
+<div class="toast" id="toast"></div>
+
+<script src="/classic/ui.js"></script>
+<script src="/classic/backend.js"></script>
+</body>
+</html>

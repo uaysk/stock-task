@@ -1,0 +1,52 @@
+name: stock-task
+
+x-app: &app
+  image: stock-task:local
+  restart: unless-stopped
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  tmpfs:
+    - /tmp:rw,nosuid,nodev,size=64m,mode=1777
+  volumes:
+    - market:/data
+  stop_grace_period: 45s
+
+services:
+  web:
+    <<: *app
+    build: .
+    ports:
+      - "127.0.0.1:8381:8080"
+    environment:
+      STOCK_LOCAL: "1"
+      MALLOC_ARENA_MAX: "2"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/healthz', timeout=3).close()"]
+      interval: 10s
+      start_period: 5s
+      timeout: 5s
+      retries: 5
+
+  collector:
+    <<: *app
+    pull_policy: never
+    depends_on:
+      web:
+        condition: service_healthy
+    command: ["python", "-m", "server.worker"]
+    environment:
+      OPENDART_API: "${OPENDART_API:-}"
+      STOCK_KEYRING: "${STOCK_KEYRING:-}"
+      MALLOC_ARENA_MAX: "2"
+      MALLOC_TRIM_THRESHOLD_: "65536"
+      MALLOC_MMAP_THRESHOLD_: "131072"
+    healthcheck:
+      test: ["CMD", "python", "-S", "-c", "import os, time, sys; sys.exit(time.time()-os.stat('/data/collector.alive').st_mtime > 90)"]
+      interval: 20s
+      start_period: 30s
+      timeout: 5s
+      retries: 3
+
+volumes:
+  market:

@@ -1,0 +1,26 @@
+node_modules/
+dist/
+.venv/
+__pycache__/
+*.pyc
+data/
+.env*
+!.env.example
+기업조회.html
+artwork/
+*.sqlite3*
+*.db
+*.pem
+*.key
+.agents/
+.codex/
+.aws/
+artifacts/
+*.log
+.orca/
+.cache/
+.ruff_cache/
+
+# Environment-specific manifests; use deploy/k8s in a new installation.
+/deploy/application.yaml
+/deploy/storage.yaml

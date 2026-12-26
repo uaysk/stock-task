@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: stock-task
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: market-data
+  namespace: stock-task
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 2Gi
