@@ -117,9 +117,9 @@ def rotate_key():
     ):
         abort(400)
     values = request.get_json(silent=True)
-    if not isinstance(values, dict) or values.keys() != {"current", "new"}:
+    if not isinstance(values, dict) or values.keys() != {"new"}:
         abort(400)
-    status = credentials.request_rotation(values.get("current"), values.get("new"))
+    status = credentials.request_rotation(values["new"])
     return jsonify(message=credentials.MESSAGES[status]), status, {"Cache-Control": "no-store"}
 
 

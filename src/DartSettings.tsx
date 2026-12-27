@@ -19,8 +19,8 @@ export function DartSettings({ shortcut = false }: { shortcut?: boolean }) {
     event.preventDefault();
     if (busy) return;
     const form = event.currentTarget;
-    const get = (id: string) => (form.elements.namedItem(id) as HTMLInputElement).value.trim();
-    const body = JSON.stringify({ current: get("currentDartKey"), new: get("dartKey") });
+    const input = form.elements.namedItem("dartKey") as HTMLInputElement;
+    const body = JSON.stringify({ new: input.value.trim() });
     form.reset();
     setBusy(true);
     setNotice({ ok: false, text: "" });
@@ -66,23 +66,10 @@ export function DartSettings({ shortcut = false }: { shortcut?: boolean }) {
           </DialogClose>
         </header>
         <DialogDescription>
-          배당로그와 기업조회가 함께 쓰는 공시 수집용 키입니다. 새 키로 공시 조회에 성공하면 다음
+          누구나 배당로그와 기업조회의 공용 키를 바꿀 수 있습니다. 새 키로 공시 조회에 성공하면 다음
           요청부터 적용됩니다.
         </DialogDescription>
         <form onSubmit={rotate} method="post" autoComplete="off" aria-busy={busy}>
-          <label htmlFor="currentDartKey">현재 API 키</label>
-          <Input
-            id="currentDartKey"
-            type="password"
-            spellCheck={false}
-            autoCapitalize="none"
-            autoComplete="off"
-            required
-            pattern="[a-zA-Z0-9]{40}"
-            title="영문과 숫자 40자리"
-            placeholder="현재 키 입력 (영문·숫자 40자)"
-            disabled={busy}
-          />
           <label htmlFor="dartKey">새 API 키</label>
           <Input
             id="dartKey"

@@ -213,8 +213,7 @@ textarea.big{min-height:90px;font-size:12px}
 <dialog id="dartSettings" aria-labelledby="dartTitle">
   <h2><span id="dartTitle">OpenDART API 키 변경</span><button type="button" class="icon-btn" data-click="closeDart" aria-label="닫기">✕</button></h2>
     <form id="dartForm" method="post" autocomplete="off">
-      <div class="note" style="margin-top:10px">배당로그와 기업조회가 함께 쓰는 공시 수집용 키입니다. 새 키로 공시 조회에 성공하면 다음 요청부터 적용됩니다.</div>
-      <div class="field"><label for="currentDartKey">현재 API 키</label><input id="currentDartKey" type="password" autocomplete="off" autocapitalize="none" spellcheck="false" pattern="[a-zA-Z0-9]{40}" required title="영문과 숫자 40자리" placeholder="현재 키 입력 (영문·숫자 40자)"></div>
+      <div class="note" style="margin-top:10px">누구나 배당로그와 기업조회의 공용 키를 바꿀 수 있습니다. 새 키로 공시 조회에 성공하면 다음 요청부터 적용됩니다.</div>
       <div class="field"><label for="dartKey">새 API 키</label><input id="dartKey" type="password" autocomplete="new-password" autocapitalize="none" spellcheck="false" pattern="[a-zA-Z0-9]{40}" required title="영문과 숫자 40자리" placeholder="새 키 입력 (영문·숫자 40자)"></div>
       <button type="submit" class="btn primary">확인 후 교체</button>
       <div role="status" class="note" id="dartResult"></div>

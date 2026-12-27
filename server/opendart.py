@@ -342,9 +342,9 @@ def collect(key, stop, *, recent=True):
 def validate_key(key):
     today = now().date()
     try:
-        listing(key, (today - timedelta(days=6)).strftime("%Y%m%d"), today.strftime("%Y%m%d"), 1)
-        return True
-    except FeedError:
+        rows, _ = listing(key, (today - timedelta(days=6)).strftime("%Y%m%d"), today.strftime("%Y%m%d"), 1)
+        return isinstance(rows, list)
+    except (FeedError, KeyError, TypeError, ValueError):
         return False
 
 
@@ -372,6 +372,11 @@ def run(stop):
         key = vault.current
         changed = vault.changed
         threading.Thread(target=credentials.serve, args=(vault, stop), name="rotation", daemon=True).start()
+        if not credentials.valid(vault.current()):
+            primary.clear()
+            put("dart_status", {"message": "OpenDART 미연결 · KIND에서 확인합니다."})
+            while not stop.is_set() and not changed.is_set():
+                changed.wait(1)
     elif not credentials.valid(key):
         primary.clear()
         put("dart_status", {"message": "OpenDART 미연결 · KIND에서 확인합니다."})

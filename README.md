@@ -79,7 +79,7 @@ STOCK_KEYRING=<OpenSSL로 생성한 암호화 키>
 
 [배당로그](http://127.0.0.1:8381/) 상단의 수집 표시를 눌러 첫 조회 후 OpenDART 확인 시각을 확인한다. **OpenDART 미연결**이 표시되면 `.env` 위치와 `OPENDART_API` 값을 확인한다. 같은 이름의 셸 환경 변수가 설정되어 있으면 그 값이 파일보다 우선한다.
 
-화면에서 이미 키를 교체했다면 DB에 저장된 키가 우선한다. 이때는 [OpenDART API 키 교체](#opendart-api-키-교체)에서 현재 키와 새 키를 입력한다.
+화면에서 이미 키를 교체했다면 DB에 저장된 키가 우선한다. 이때는 [OpenDART API 키 교체](#opendart-api-키-교체)에서 새 키만 입력한다.
 
 [Kubernetes 설치](#kubernetes-설치) · [조회 API](#api) · [검증](#검증)
 
@@ -94,19 +94,18 @@ STOCK_KEYRING=<OpenSSL로 생성한 암호화 키>
 
 ## OpenDART API 키 교체
 
-**두 사이트는 하나의 공시 수집용 키를 공유한다.** 한쪽에서 교체하면 다음 공시 요청부터 두 사이트에 적용된다. 이미 전송된 요청은 기존 키로 마무리된다. 서버를 재시작할 필요는 없다.
+**두 사이트는 하나의 공시 수집용 키를 공유한다. 누구나 새 키만으로 교체할 수 있다.** 한쪽에서 교체하면 다음 공시 요청부터 두 사이트에 적용된다. 이미 전송된 요청은 기존 키로 마무리된다. 서버를 재시작할 필요는 없다.
 
-처음 설치할 때는 [OpenDART API 키 설정](#opendart-api-키-설정)에 따라 수집기에 `OPENDART_API`와 `STOCK_KEYRING`을 먼저 설정한다. 화면에서는 현재 키를 알고 있는 사람만 교체할 수 있다.
+[설정 방법](#opendart-api-키-설정)에 따라 수집기에 `STOCK_KEYRING`을 설정한다. `OPENDART_API`를 비워 두고 화면에서 첫 키를 등록할 수도 있다. 등록 전에는 KIND로 공시를 수집한다.
 
 | 배당로그 | 기업조회 |
 | --- | --- |
 | <img src="docs/screenshots/dashboard.png" width="300" alt="배당로그 종목 탐색 화면의 상단 검색창 오른쪽 API 키 버튼"> | <img src="docs/screenshots/classic.png" width="300" alt="기업조회 삼성전자 카드 위 배당과 설정 사이의 API 키 버튼"> |
 | 검색창 오른쪽 **API 키**를 누른다. | 배당 버튼 옆 **API 키**를 누른다. |
-| <img src="docs/screenshots/dashboard-key.png" width="300" alt="배당로그의 현재 키와 새 키 입력란이 비어 있는 교체 창"> | <img src="docs/screenshots/classic-key.png" width="300" alt="기업조회의 현재 키와 새 키 입력란이 비어 있는 교체 창"> |
 
-1. **현재 API 키**에 수집기가 사용 중인 키를 입력한다. 이전에 교체했다면 마지막으로 적용한 키를 쓴다.
-2. **새 API 키**에 다른 키를 입력하고 **확인 후 교체**를 누른다. 두 키 모두 영문과 숫자로 구성된 40자여야 한다.
-3. **두 사이트에 새 키를 적용했어요**라는 메시지를 확인한다. 현재 키가 일치하지 않거나 OpenDART 공시 조회에서 새 키 검증에 실패하면 기존 키를 유지한다. 새 키 검증이 실패하면 발급 상태와 허용 IP를 확인한다.
+1. **새 API 키**에 영문과 숫자로 구성된 40자리 키를 입력하고 **확인 후 교체**를 누른다.
+2. 수집기가 새 키로 OpenDART에 최근 7일간의 거래소 공시를 조회한다. 정상 응답이나 조회 결과 없음이 확인되면 키를 암호화해 저장한다.
+3. **두 사이트에 새 키를 적용했어요**라는 메시지를 확인한다. 조회나 저장에 실패하면 기존 키를 유지한다. 인증 오류가 발생하면 발급 상태와 서버의 허용 IP를 확인한다.
 
 배당로그의 **데이터 수집 현황**과 기업조회의 **데이터 관리**에서도 **OpenDART API 키 변경**을 누르면 같은 창이 열린다. 입력값은 전송하거나 창을 닫으면 지워진다. 화면에는 저장된 키가 표시되지 않는다.
 
@@ -148,7 +147,7 @@ STOCK_KEYRING=<OpenSSL로 생성한 암호화 키>
 | --- | --- |
 | `GET /healthz` | 웹과 SQLite 읽기 가능 여부 |
 | `GET /api/status` | 작업별 진행량, 수집기 동작 시각, 재시도·예상 시간, 자료 버전 |
-| `POST /api/opendart/rotate` | 현재 키 검사와 새 키 인증 후 공용 키 교체. 응답에는 처리 결과만 포함 |
+| `POST /api/opendart/rotate` | `{"new":"<40자리 인증키>"}`로 공시 조회에 성공하면 공용 키를 교체한다. 응답에는 처리 결과만 포함 |
 | `GET /api/market` | 종목·지수·배당 목록. `X-Market-Revision`과 `ETag` 헤더 제공 |
 | `GET /api/market?since=<revision>` | 공시·지수 변경분. 기준 시세·기업·재무·달력이나 한국 날짜가 바뀌면 전체 목록 반환 |
 | `GET /api/classic/accounts?codes=005930,000660` | 원본 화면에 사용할 분기·연간 실적 |
@@ -184,7 +183,7 @@ kubectl -n stock-task port-forward service/stock-task 8381:80
 
 공개 배포에서는 `STOCK_PUBLIC_HOST`와 `STOCK_CLASSIC_HOST`에 각각 HTTPS 도메인 이름만 지정하고, 프록시가 원래 Host 헤더를 전달하도록 설정한다. 웹은 지정한 호스트와 로컬 주소에서만 화면과 API를 제공한다. Kubernetes 상태 확인용 `/healthz`는 Pod IP로도 응답한다.
 
-키 교체는 운영에서 지정한 두 HTTPS 주소, `STOCK_LOCAL=1`인 로컬 실행에서는 `http://127.0.0.1:8381`과 `http://localhost:8381`에서만 허용한다. 운영에서는 로컬 모드를 켜지 않는다. 현재 키를 아는 사람은 공용 키를 바꿀 수 있으므로 이 권한을 별도로 제한하려면 프록시에서 `POST /api/opendart/rotate`에 관리자 인증을 추가한다.
+키 교체는 운영에서 지정한 두 HTTPS 주소, `STOCK_LOCAL=1`인 로컬 실행에서는 `http://127.0.0.1:8381`과 `http://localhost:8381`에서만 허용한다. 운영에서는 로컬 모드를 켜지 않는다. 공개 방문자 누구나 유효한 새 키로 두 사이트의 공용 키를 바꿀 수 있다. 교체 권한을 제한하려면 프록시에서 `POST /api/opendart/rotate`에 관리자 인증을 추가한다.
 
 [보안 점검 기록과 검증 범위](docs/security-review.md)
 

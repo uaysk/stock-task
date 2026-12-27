@@ -46,7 +46,7 @@ class WebPolicy(unittest.TestCase):
     @patch.object(app.credentials, "request_rotation", return_value=200)
     def test_rotation_request_contract(self, rotate):
         origin = f"https://{app.PUBLIC_HOST}"
-        body = dict(current="A" * 40, new="B" * 40)
+        body = dict(new="B" * 40)
 
         def submit(data):
             return self.client.post(
@@ -57,10 +57,11 @@ class WebPolicy(unittest.TestCase):
             self.assertEqual(submit(body).status_code, 403)
         with patch.dict(os.environ, STOCK_LOCAL="0"):
             self.assertEqual(submit({**body, "note": "extra"}).status_code, 400)
-            self.assertEqual(submit(dict(current="", new="X" * 512)).status_code, 400)
+            self.assertEqual(submit(dict(new="X" * 512)).status_code, 400)
+            self.assertEqual(submit({**body, "current": "A" * 40}).status_code, 400)
             rotate.assert_not_called()
             self.assertEqual(submit(body).status_code, 200)
-            rotate.assert_called_once_with(body["current"], body["new"])
+            rotate.assert_called_once_with(body["new"])
 
 
 class CollectorPolicy(unittest.TestCase):

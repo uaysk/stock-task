@@ -13,8 +13,7 @@ from .store import database, heartbeat_file, reader
 KEY = re.compile(r"[a-zA-Z0-9]{40}")
 MESSAGES = {
     200: "두 사이트에 새 키를 적용했어요. 다음 공시 요청부터 사용합니다.",
-    400: "현재 키와 새 키를 각각 40자로 입력해 주세요.",
-    403: "현재 사용 중인 인증키를 확인해 주세요.",
+    400: "새 키를 영문과 숫자 40자리로 입력해 주세요.",
     409: "새 인증키가 현재 키와 같아요.",
     422: "OpenDART에서 새 키를 확인하지 못했어요. 키와 허용 IP를 확인해 주세요.",
     429: "잠시 후 다시 시도해 주세요.",
@@ -41,22 +40,19 @@ class Vault:
         with reader() as db:
             row = db.execute("SELECT sealed FROM dart_credential WHERE id=1").fetchone()
         self._value = self.cipher.decrypt(row[0]).decode("ascii") if row else initial
-        if not valid(self._value):
+        if row and not valid(self._value):
             raise InvalidToken
 
     def current(self):
         return self._value
 
-    def rotate(self, current, new):
-        if not valid(current) or not valid(new):
+    def rotate(self, new):
+        if not valid(new):
             return 400
         with self.lock:
             if self.retry > time.monotonic():
                 return 429
-            if not secrets.compare_digest(current, self.current()):
-                self.retry = time.monotonic() + 2
-                return 403
-            if secrets.compare_digest(current, new):
+            if valid(self.current()) and secrets.compare_digest(self.current(), new):
                 return 409
             self.retry = time.monotonic() + 2
             if not self.validate(new):
@@ -98,8 +94,7 @@ def serve(vault, stop, ready=None):
             with conn:
                 conn.settimeout(2)
                 try:
-                    values = receive(conn, 80)
-                    status = vault.rotate(values[:40], values[40:])
+                    status = vault.rotate(receive(conn, 40))
                 except Exception:  # noqa: BLE001 - never log a credential request or upstream URL
                     status = 503
                 try:
@@ -112,9 +107,9 @@ def serve(vault, stop, ready=None):
 slot = threading.Lock()
 
 
-def request_rotation(current, new):
+def request_rotation(new):
     """The web process can submit a replacement but cannot read back a key."""
-    if not valid(current) or not valid(new):
+    if not valid(new):
         return 400
     if not slot.acquire(blocking=False):
         return 429
@@ -122,7 +117,7 @@ def request_rotation(current, new):
         with socket.socket(socket.AF_UNIX) as conn:
             conn.settimeout(1)
             conn.connect(str(endpoint()))
-            conn.sendall((current + new).encode("ascii"))
+            conn.sendall(new.encode("ascii"))
             conn.settimeout(24)
             status = int(receive(conn, 3))
             return status if status in MESSAGES else 503

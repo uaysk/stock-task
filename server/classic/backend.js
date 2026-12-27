@@ -353,10 +353,7 @@ $("dartForm").addEventListener("submit", async (event) => {
   const form = event.currentTarget;
   const button = form.querySelector("button");
   if (button.disabled) return;
-  const body = JSON.stringify({
-    current: $("currentDartKey").value.trim(),
-    new: $("dartKey").value.trim(),
-  });
+  const body = JSON.stringify({ new: $("dartKey").value.trim() });
   form.reset();
   for (const control of form.elements) control.disabled = true;
   const result = $("dartResult");
