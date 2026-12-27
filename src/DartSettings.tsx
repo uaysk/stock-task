@@ -29,6 +29,8 @@ export function DartSettings({ shortcut = false }: { shortcut?: boolean }) {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body,
+        credentials: "omit",
+        mode: "same-origin",
         redirect: "error",
         cache: "no-store",
       });

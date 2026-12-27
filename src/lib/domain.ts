@@ -358,6 +358,16 @@ export function reportLink(id: string) {
   return "https://kind.krx.co.kr/common/disclsviewer.do?method=search&acptno=" + encodeURIComponent(id);
 }
 export type ChangeSet = { partial: true; stocks: Stock[]; indices?: IndexData[] };
+export function csvCell(value: unknown): string {
+  if (value == null) return "";
+  const text = String(value).replaceAll('"', '""');
+  // Spreadsheet apps may trim whitespace and normalize full-width operators.
+  const asText =
+    typeof value === "string" &&
+    (/^[\t\r\n]/.test(text) || /^[=+@-]/.test(text.normalize("NFKC").trimStart()));
+  return '"' + (asText ? "'" : "") + text + '"';
+}
+
 export function mergeMarket(before: DataSet | undefined, incoming: DataSet | ChangeSet): DataSet {
   if (!("partial" in incoming)) return incoming;
   if (!before) throw new Error("Cannot merge without initial stock list");

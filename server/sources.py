@@ -4,6 +4,7 @@ import threading
 import time
 from datetime import UTC, datetime
 from email.utils import parsedate_to_datetime
+from urllib.parse import urlsplit
 
 import requests
 
@@ -11,6 +12,11 @@ import requests
 AGENT = "Mozilla/5.0 (compatible; StockHJ/1.0; +https://task-hj.uaysk.com) AppleWebKit/537.36 Chrome/160.0"
 KIND = "https://kind.krx.co.kr"
 NAVER = "https://m.stock.naver.com/api"
+FEED_HOSTS = frozenset({
+    "kind.krx.co.kr", "m.stock.naver.com", "opendart.fss.or.kr",
+    "stock.moneydog.co.kr", "worldmoneyroadmap.com", "www.worldmoneyroadmap.com",
+})
+MAX_PAGE_BYTES = 16 * 1024 * 1024
 
 
 def number(raw):
@@ -65,26 +71,47 @@ class Gate:
         logging.getLogger(__name__).warning("Pausing %s for %d seconds", self.name or "feed", delay)
 
 
+class FeedSession(requests.Session):
+    """Apply the source policy to prepared requests, including each redirect."""
+
+    def send(self, request, **kwargs):
+        target = urlsplit(request.url)
+        if target.scheme != "https" or target.netloc not in FEED_HOSTS:
+            raise ValueError("Unexpected feed origin")
+        return super().send(request, **kwargs)
+
+
+def read_body(response, limit):
+    # Count decoded bytes, including responses without a Content-Length header.
+    body = bytearray()
+    for chunk in response.iter_content(65536):
+        if len(body) + len(chunk) > limit:
+            raise ValueError("Feed response exceeds size limit")
+        body.extend(chunk)
+    if not body:
+        raise ValueError("Empty response")
+    return bytes(body)
+
+
 class Client:
     def __init__(self, gap=0.4, gate=None):
-        self.s = requests.Session()
+        self.s = FeedSession()
+        self.s.max_redirects = 3
         self.s.headers["User-Agent"] = AGENT
         self.gate = gate or Gate(gap)
 
-    def get(self, url, *, timeout=25, **kwargs):
+    def get(self, url, *, timeout=25, limit=MAX_PAGE_BYTES, **kwargs):
         for attempt in range(3):
             self.gate.wait()
             try:
-                r = self.s.request(
-                    "POST" if "data" in kwargs else "GET", url, timeout=(7, timeout), **kwargs
-                )
-                if r.status_code == 429 or (r.status_code == 503 and r.headers.get("Retry-After")):
-                    self.gate.cooldown(retry_seconds(r.headers.get("Retry-After")))
-                    raise Backoff(self.gate.until)
-                r.raise_for_status()
-                if not r.content:
-                    raise ValueError("Empty response")
-                return r.content
+                with self.s.request(
+                    "POST" if "data" in kwargs else "GET", url, timeout=(7, timeout), stream=True, **kwargs
+                ) as r:
+                    if r.status_code == 429 or (r.status_code == 503 and r.headers.get("Retry-After")):
+                        self.gate.cooldown(retry_seconds(r.headers.get("Retry-After")))
+                        raise Backoff(self.gate.until)
+                    r.raise_for_status()
+                    return read_body(r, limit)
             except requests.RequestException as e:
                 code = e.response.status_code if e.response is not None else None
                 if (code is not None and code < 500) or attempt == 2:

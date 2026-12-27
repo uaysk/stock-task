@@ -9,6 +9,7 @@ from pathlib import Path
 
 from flask import Flask, Response, abort, jsonify, request, send_from_directory
 from requests import RequestException
+from werkzeug.sansio.utils import host_is_trusted
 
 from . import credentials, opendart
 from .catalog import account, job_status, revision
@@ -23,6 +24,9 @@ PUBLIC_HOST = os.environ.get("STOCK_PUBLIC_HOST", "task-hj.uaysk.com").lower()
 CLASSIC_HOST = os.environ.get("STOCK_CLASSIC_HOST", "task-hj2.uaysk.com").lower()
 app = Flask(__name__, static_folder=None)
 app.json.ensure_ascii = False
+# Key rotation is the only operation accepting a request body.
+app.config["MAX_CONTENT_LENGTH"] = 512
+APP_HOSTS = (PUBLIC_HOST, CLASSIC_HOST, "localhost", "127.0.0.1")
 init()
 lock = threading.Lock()
 cache = {}
@@ -47,14 +51,27 @@ def snapshot(*, check=False):
         return cache["view"]
 
 
+@app.before_request
+def check_host():
+    # Kubelet addresses the health probe directly to the Pod IP.
+    if request.endpoint != "live" and not host_is_trusted(request.host, APP_HOSTS):
+        abort(403)
+
+
 @app.after_request
 def common_headers(r):
     r.headers["X-Content-Type-Options"] = "nosniff"
     r.headers["Referrer-Policy"] = "no-referrer"
+    r.headers["X-Frame-Options"] = "DENY"
+    r.headers["Cross-Origin-Opener-Policy"] = "same-origin"
+    r.headers["Cross-Origin-Resource-Policy"] = "same-origin"
+    if request.host.partition(":")[0].lower() in (PUBLIC_HOST, CLASSIC_HOST):
+        r.headers["Strict-Transport-Security"] = "max-age=31536000"
     r.headers["Content-Security-Policy"] = (
         "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
         "img-src 'self' data: https://ssl.pstatic.net; connect-src 'self'; "
-        "base-uri 'none'; form-action 'self'; frame-ancestors 'none'; object-src 'none'"
+        "base-uri 'none'; form-action 'none'; frame-ancestors 'none'; object-src 'none'; "
+        "frame-src 'none'; worker-src 'none'; script-src-attr 'none'"
     )
     r.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
     if request.endpoint == "index" and classic_host():
@@ -82,9 +99,10 @@ def status():
 
 @app.post("/api/opendart/rotate")
 def rotate_key():
-    origins = {f"https://{host}" for host in (PUBLIC_HOST, CLASSIC_HOST)}
     if os.getenv("STOCK_LOCAL") == "1":
-        origins.update({"http://127.0.0.1:8381", "http://localhost:8381"})
+        origins = {"http://127.0.0.1:8381", "http://localhost:8381"}
+    else:
+        origins = {f"https://{host}" for host in (PUBLIC_HOST, CLASSIC_HOST)}
     origin = request.headers.get("Origin", "")
     if (
         origin not in origins
@@ -95,11 +113,11 @@ def rotate_key():
     if (
         request.query_string
         or request.mimetype != "application/json"
-        or not 0 < (request.content_length or 0) <= 512
+        or not 0 < (request.content_length or 0) <= request.max_content_length
     ):
         abort(400)
     values = request.get_json(silent=True)
-    if not isinstance(values, dict):
+    if not isinstance(values, dict) or values.keys() != {"current", "new"}:
         abort(400)
     status = credentials.request_rotation(values.get("current"), values.get("new"))
     return jsonify(message=credentials.MESSAGES[status]), status, {"Cache-Control": "no-store"}
@@ -250,4 +268,8 @@ def frontend(path):
             r = send_from_directory(DIST, path, max_age=31536000)
         r.vary.add("Accept-Encoding")
         return r
-    return send_from_directory(DIST, path, max_age=31536000 if path.startswith("assets/") else 3600)
+    if re.fullmatch(r"assets/[A-Za-z0-9_.-]+\.woff2", path):
+        return send_from_directory(DIST, path, max_age=31536000)
+    if path in {"index.html", "dividend.webp", "logo.svg"}:
+        return send_from_directory(DIST, path, max_age=0 if path == "index.html" else 3600)
+    abort(404)

@@ -17,6 +17,7 @@ import {
   monthOf,
   fmt,
   reportLink,
+  csvCell,
   isActive,
   invalidRange,
   rangeLabel,
@@ -406,11 +407,6 @@ export function FilterBar({
   );
 }
 export function exportList(rows: Row[], date: string) {
-  const escape = (v: unknown) => {
-    if (v === null || v === undefined) return "";
-    const str = String(v).replaceAll('"', '""');
-    return '"' + (typeof v === "string" && /^[=+\-@\t\r]/.test(str) ? "'" : "") + str + '"';
-  };
   const text = [
     [
       "종목명",
@@ -463,7 +459,7 @@ export function exportList(rows: Row[], date: string) {
       dividend ? reportLink(dividend.id) : null,
     ]),
   ]
-    .map((r) => r.map(escape).join(","))
+    .map((r) => r.map(csvCell).join(","))
     .join("\r\n");
   const el = document.createElement("a");
   el.href = URL.createObjectURL(new Blob(["\ufeff", text], { type: "text/csv;charset=utf-8" }));

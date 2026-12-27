@@ -28,6 +28,7 @@ spec:
       labels: {app: stock-task}
     spec:
       automountServiceAccountToken: false
+      enableServiceLinks: false
       terminationGracePeriodSeconds: 40
       # During updates the RWO disk must remain on the same node. The first
       # replica matches its own selector and can be scheduled on any node.

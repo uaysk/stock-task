@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   matches,
+  csvCell,
   mergeMarket,
   searchable,
   sorted,
@@ -13,6 +14,15 @@ import {
   monthOf,
   addDays,
 } from "../src/lib/domain.ts";
+
+test("CSV treats operator-prefixed text as text and keeps numeric values numeric", () => {
+  for (const prefix of ["=", "  +", "\n", "\t", "＠", " -"]) {
+    assert.equal(csvCell(prefix + "분류"), "\"'" + prefix + '분류"');
+  }
+  assert.equal(csvCell('기업, "가"'), '"기업, ""가"""');
+  assert.equal(csvCell(-1.5), '"-1.5"');
+  assert.equal(csvCell(null), "");
+});
 
 const note = { "001230": { opinion: "중", memo: "신규 검토" } };
 const company = {

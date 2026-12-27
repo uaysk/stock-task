@@ -15,7 +15,7 @@ import requests
 from lxml.etree import LxmlError
 
 from . import credentials, kind
-from .sources import Gate
+from .sources import Gate, read_body
 from .store import database, encode, log, now, put, read, reader
 
 gate = Gate(0.20)
@@ -47,12 +47,10 @@ def download(key, endpoint, **params):
         ) as response:
             if response.status_code != 200:
                 raise FeedError("OpenDART에 연결하지 못했어요.")
-            body = bytearray()
-            for chunk in response.iter_content(65536):
-                if len(body) + len(chunk) > MAX_SIZE:
-                    raise FeedError("공시 크기가 제한을 넘었어요.")
-                body.extend(chunk)
-            return bytes(body)
+            try:
+                return read_body(response, MAX_SIZE)
+            except ValueError:
+                raise FeedError("공시 응답 크기를 확인해 주세요.") from None
     except requests.RequestException:
         raise FeedError("OpenDART 응답이 지연되고 있어요.") from None
 
@@ -102,7 +100,7 @@ def parse_document(raw, category):
         raise ValueError("no document")
     with zipfile.ZipFile(io.BytesIO(raw)) as archive:
         files = [f for f in archive.infolist() if f.filename.lower().endswith(".xml")]
-        if not files or sum(f.file_size for f in files) > MAX_SIZE:
+        if not files or len(archive.filelist) > 128 or sum(f.file_size for f in files) > MAX_SIZE:
             raise ValueError("unexpected archive")
         for f in sorted(files, key=lambda f: -f.file_size):
             # DART's table cells include typed TE and TU elements.

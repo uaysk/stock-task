@@ -1044,6 +1044,9 @@ async function finFromPhoto(inp) {
     const b64 = await imgToB64(f);
     const r = await fetch("https://api.anthropic.com/v1/messages", {
       method: "POST",
+      redirect: "error",
+      credentials: "omit",
+      cache: "no-store",
       headers: {
         "content-type": "application/json",
         "x-api-key": key,
@@ -1064,14 +1067,18 @@ async function finFromPhoto(inp) {
         ],
       }),
     });
+    if (!r.ok) {
+      msg.textContent =
+        "사진 분석 요청에 실패했어요. 인증키와 사용 한도를 확인해 주세요. (HTTP " + r.status + ")";
+      return;
+    }
     const j = await r.json();
-    if (!r.ok) throw new Error((j && j.error && j.error.message) || "오류 " + r.status);
     const txt = (j.content || []).map((x) => x.text || "").join("");
     const m = txt.match(/\{[\s\S]*\}/);
     if (!m) throw new Error("표를 읽지 못했어요");
-    applyPhotoData(JSON.parse(m[0]));
-  } catch (e) {
-    msg.textContent = "실패: " + e.message;
+    await applyPhotoData(JSON.parse(m[0]));
+  } catch {
+    msg.textContent = "사진을 분석하지 못했어요. 이미지와 연결 상태를 확인해 주세요.";
     toast("사진 입력 실패");
   }
 }

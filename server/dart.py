@@ -23,20 +23,30 @@ KEYS = {
 }
 COLUMNS = ("sales", "op", "net")
 FILE = re.compile(r"((20\d\d)_([1-4])Q_(PL|BS))_(\d{14})\.zip")
+MAX_ARCHIVE_BYTES = 160_000_000
+MAX_ROW_BYTES = 256 * 1024
+
+
+def statement_lines(stream):
+    while line := stream.readline(MAX_ROW_BYTES + 1):
+        if len(line) > MAX_ROW_BYTES:
+            raise ValueError("DART row exceeds size limit")
+        yield line
 
 
 def statement(raw):
     """Read a single release. Do not mix separate and consolidated accounts."""
     groups = defaultdict(dict)
     with zipfile.ZipFile(io.BytesIO(raw), metadata_encoding="cp949") as archive:
+        if len(archive.filelist) > 128 or sum(i.file_size for i in archive.filelist) > MAX_ARCHIVE_BYTES:
+            raise ValueError("Unexpectedly large DART archive")
         for item in archive.infolist():
             if not item.filename.lower().endswith(".txt"):
                 continue
-            if item.file_size > 160_000_000:
-                raise ValueError("Unexpectedly large DART file")
             scope = "연결" if "연결" in item.filename else "별도"
             with archive.open(item) as stream:
-                header = stream.readline().decode("cp949").strip("\r\n").split("\t")
+                lines = statement_lines(stream)
+                header = next(lines, b"").decode("cp949").strip("\r\n").split("\t")
                 idx = [i for i, name in enumerate(header) if name.strip().startswith("당기")]
                 if not idx or idx[0] < 12:
                     raise ValueError(f"Missing current-period column in {item.filename}")
@@ -44,7 +54,7 @@ def statement(raw):
                 # columns. Banks and insurers report a single cumulative.
                 quarter = next((i for i in idx if "3개월" in header[i]), None)
                 cumulative = idx[-1]
-                for line in stream:
+                for line in lines:
                     if b"[null]" in line:
                         continue
                     parts = line.rstrip(b"\r\n").split(b"\t")
@@ -184,7 +194,8 @@ def financials():
             eta=round((time.time() - start) / i * (len(pending) - i)) if i else None,
         )
         data = client.get(
-            DART + "/cmm/downloadFnlttZip.do", params={"fl_nm": name}, headers={"Referer": MAIN}, timeout=90
+            DART + "/cmm/downloadFnlttZip.do", params={"fl_nm": name}, headers={"Referer": MAIN},
+            timeout=90, limit=32 * 1024 * 1024,
         )
         result = statement(data)
         if len(result) < 1300:

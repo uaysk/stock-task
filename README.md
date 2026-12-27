@@ -36,8 +36,8 @@ Linux, Python 3.13과 venv, Node.js 24와 npm을 사용한다. Windows에서는 
 
 ```sh
 python3.13 -m venv .venv
-.venv/bin/python -m pip install -r requirements.txt
-npm ci
+.venv/bin/python -m pip install --only-binary=:all: -r requirements.txt
+npm ci --ignore-scripts
 npm run build
 .venv/bin/python scripts/run_local.py
 ```
@@ -179,6 +179,14 @@ kubectl -n stock-task port-forward service/stock-task 8381:80
 ```
 
 포트 포워딩으로 위 로컬 주소에서 두 화면을 확인한다. Kubernetes에서 키 교체는 설정된 HTTPS 호스트를 통해 사용한다. 이후 업데이트는 이미지를 변경한 다음 `kubectl apply -f deploy/k8s/application.yaml`을 실행한다. 롤링 교체 중에는 같은 노드에 새 Pod를 배치하고 파일 잠금으로 중복 수집을 방지한다. 문제가 생기면 `kubectl -n stock-task rollout undo deployment/stock-task`로 이전 리비전에 복귀한다.
+
+## 보안 설정
+
+공개 배포에서는 `STOCK_PUBLIC_HOST`와 `STOCK_CLASSIC_HOST`에 각각 HTTPS 도메인 이름만 지정하고, 프록시가 원래 Host 헤더를 전달하도록 설정한다. 웹은 지정한 호스트와 로컬 주소에서만 화면과 API를 제공한다. Kubernetes 상태 확인용 `/healthz`는 Pod IP로도 응답한다.
+
+키 교체는 운영에서 지정한 두 HTTPS 주소, `STOCK_LOCAL=1`인 로컬 실행에서는 `http://127.0.0.1:8381`과 `http://localhost:8381`에서만 허용한다. 운영에서는 로컬 모드를 켜지 않는다. 현재 키를 아는 사람은 공용 키를 바꿀 수 있으므로 이 권한을 별도로 제한하려면 프록시에서 `POST /api/opendart/rotate`에 관리자 인증을 추가한다.
+
+[보안 점검 기록과 검증 범위](docs/security-review.md)
 
 ## 검증
 
