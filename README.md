@@ -14,7 +14,7 @@ git clone https://github.com/uaysk/stock-task.git
 cd stock-task
 ```
 
-아래의 실행 방식 중 하나를 선택한다. OpenDART 키 없이 시작하면 KIND 원문 수집기가 동작한다. 최초 실행 시 수집 상태는 [상태 API](http://127.0.0.1:8381/api/status)에서 볼 수 있다.
+아래의 실행 방식 중 하나를 선택한다. OpenDART를 사용하려면 실행 전에 [API 키를 설정](#opendart-api-키-설정)한다. 키가 없어도 KIND에서 공시 원문을 수집한다. 최초 실행 시 수집 상태는 [상태 API](http://127.0.0.1:8381/api/status)에서 볼 수 있다.
 
 ### Docker Compose
 
@@ -42,18 +42,42 @@ npm run build
 
 [로컬 실행기](scripts/run_local.py)가 웹과 수집기를 함께 시작한다. Ctrl+C로 두 프로세스를 종료한다. 기본 DB 경로는 `data/market.sqlite3`이며 `STOCK_DATA`로 바꿀 수 있다. 이후에는 마지막 명령으로 다시 실행한다. 프런트엔드를 변경했다면 먼저 `npm run build`를 실행한다. 개발용 `npm run dev`는 Vite에서 API를 8381 포트로 전달한다.
 
-### OpenDART 연결 옵션
+### OpenDART API 키 설정
 
-[OpenDART](https://opendart.fss.or.kr/)의 거래소 원문을 병렬 수집하려면 실행 전에 [.env.example](.env.example)을 참고해 프로젝트 루트에 `.env`를 만든다. 키 교체까지 사용할 때는 아래 예시처럼 OpenSSL로 설치별 암호화 키를 생성한다. 이미 사용 중인 파일과 암호화 키는 보존한다.
+#### 1. 인증키 발급
+
+금융감독원 [OpenDART 인증키 신청](https://opendart.fss.or.kr/uss/umt/EgovMberInsertView.do)에서 신청을 완료한다. 이미 발급받았다면 [OpenDART](https://opendart.fss.or.kr/)에 로그인한 뒤 **인증키 신청/관리 → 인증키 관리**에서 40자리 인증키를 확인한다.
+
+#### 2. 프로젝트 루트에 `.env` 작성
+
+`compose.yaml`과 같은 디렉터리에서 다음 명령을 실행한다. `.env`가 없을 때만 파일을 만들고, 화면에서 교체한 API 키를 암호화할 `STOCK_KEYRING`을 OpenSSL로 생성한다.
 
 ```sh
-umask 077
 if [ ! -e .env ]; then
-  printf 'OPENDART_API=\nSTOCK_KEYRING=%s\n' "$(openssl rand -base64 32 | tr '+/' '-_')" > .env
+  (umask 077 && key=$(openssl rand -base64 32) && printf 'OPENDART_API=\nSTOCK_KEYRING=%s\n' "$(printf '%s' "$key" | tr '+/' '-_')" > .env)
 fi
 ```
 
-편집기로 `.env`의 `OPENDART_API=` 뒤에 발급받은 40자리 키를 입력한다. 값은 따옴표 없이 한 줄에 하나씩 둔다. 키 파일은 커밋하지 않는다. 수집기는 기존 환경 변수를 파일보다 우선한다. 키를 등록한 뒤 Compose는 `docker compose up -d`, 로컬 실행기는 재시작으로 설정을 읽는다. 이미 화면에서 교체한 키가 있다면 DB의 값이 우선한다.
+편집기로 `.env`를 열고 아래 예시의 꺾쇠괄호 부분을 실제 값으로 바꾼다. 위 명령으로 파일을 만들었다면 **`OPENDART_API=` 뒤에 인증키만 입력**한다.
+
+```dotenv
+OPENDART_API=<OpenDART에서 발급받은 40자리 인증키>
+STOCK_KEYRING=<OpenSSL로 생성한 암호화 키>
+```
+
+[.env.example](.env.example)처럼 따옴표 없이 한 줄에 한 항목씩 저장한다. 기존 파일에 `STOCK_KEYRING`이 없다면 `openssl rand -base64 32 | tr '+/' '-_'`의 출력값을 사용한다. 이미 사용 중인 암호화 키를 바꾸면 DB에 저장한 API 키를 읽을 수 없으므로 그대로 보관한다. 실제 키를 담은 `.env`는 커밋하지 않는다.
+
+#### 3. 적용 및 연결 확인
+
+처음 실행할 때는 위의 빠른 시작 절차를 따른다. 이미 실행 중이라면 다음과 같이 적용한다.
+
+- **Docker Compose**에서는 프로젝트 루트에서 `docker compose up -d`를 실행한다.
+- **로컬 실행기**는 Ctrl+C로 종료한 뒤 `.venv/bin/python scripts/run_local.py`로 다시 시작한다.
+- **Kubernetes**에서는 [설치 절차](#kubernetes-설치)에 따라 두 값을 `stock-task-credentials` Secret으로 전달한다.
+
+[배당로그](http://127.0.0.1:8381/) 상단의 수집 표시를 눌러 첫 조회 후 OpenDART 확인 시각을 확인한다. **OpenDART 미연결**이 표시되면 `.env` 위치와 `OPENDART_API` 값을 확인한다. 같은 이름의 셸 환경 변수가 설정되어 있으면 그 값이 파일보다 우선한다.
+
+화면에서 이미 키를 교체했다면 DB에 저장된 키가 우선한다. 이때는 [OpenDART API 키 변경](#기업조회와-opendart)에서 현재 키와 새 키를 입력한다.
 
 [Kubernetes 설치](#kubernetes-설치) · [조회 API](#api) · [검증](#검증)
 
