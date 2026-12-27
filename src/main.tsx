@@ -6,6 +6,7 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { api, Summary, StatusDialog, Tip } from "./Common";
+import { DartSettings } from "./DartSettings";
 import { FilterBar, exportList } from "./Filters";
 import { DetailView } from "./DetailView";
 import { TableView } from "./TableView";
@@ -222,6 +223,7 @@ function App() {
                 <kbd>/</kbd>
               )}
             </label>
+            <DartSettings shortcut />
             <Tip text="데이터 수집 현황">
               <button
                 aria-label="데이터 수집 현황"

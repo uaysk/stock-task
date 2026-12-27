@@ -300,6 +300,8 @@ const actions = {
     openEdit,
     openFin,
     openOv,
+    openDart: () => $("dartSettings").showModal(),
+    closeDart: () => $("dartSettings").close(),
     resetAll,
     saveEdit,
     saveFin,
@@ -342,8 +344,9 @@ for (const [type, handlers] of Object.entries(actions)) {
 document.addEventListener("visibilitychange", refresh);
 setInterval(refresh, 10000);
 refresh();
-$("dartSettings").addEventListener("toggle", () => {
-  if (!$("dartSettings").open) $("dartForm").reset();
+$("dartSettings").addEventListener("close", () => {
+  $("dartForm").reset();
+  $("dartResult").textContent = "";
 });
 $("dartForm").addEventListener("submit", async (event) => {
   event.preventDefault();
@@ -368,10 +371,12 @@ $("dartForm").addEventListener("submit", async (event) => {
       cache: "no-store",
     });
     result.style.color = response.ok ? "var(--gain)" : "var(--y)";
-    result.textContent = (await response.json()).message;
+    const data = await response.json();
+    if ($("dartSettings").open) result.textContent = data.message;
   } catch {
     result.style.color = "var(--y)";
-    result.textContent = "서버 응답을 확인할 수 없어요. 잠시 후 다시 시도해 주세요.";
+    if ($("dartSettings").open)
+      result.textContent = "서버 응답을 확인할 수 없어요. 잠시 후 다시 시도해 주세요.";
   } finally {
     for (const control of form.elements) control.disabled = false;
     button.textContent = "확인 후 교체";

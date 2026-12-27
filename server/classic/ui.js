@@ -52,11 +52,6 @@ function openOv(id) {
   $(id).classList.add("open");
 }
 function closeOv(id) {
-  if (id === "settingsOverlay") {
-    $("dartForm").reset();
-    $("dartSettings").open = false;
-    $("dartResult").textContent = "";
-  }
   if (id === "finOverlay") $("apiKey").value = "";
   $(id).classList.remove("open");
 }
@@ -1265,6 +1260,10 @@ function downloadJson() {
   a.click();
   a.remove();
 }
+// Only browsers that have an old investment notebook can migrate it.
+try {
+  if (localStorage.getItem("invest_note_v1")) $("legacyImport").style.display = "flex";
+} catch {}
 function migrateOld() {
   let raw = null;
   try {
