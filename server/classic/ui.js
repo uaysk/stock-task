@@ -7,10 +7,9 @@ const esc = (s) =>
   );
 const uid = () => "c" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const pad = (n) => String(n).padStart(2, "0");
-const todayStr = () => {
-  const d = new Date();
-  return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
-};
+let marketToday = "",
+  quoteDate = "";
+const todayStr = () => marketToday || new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
 const sd = (s) => (s && s.length >= 10 ? s.slice(2) : s || "");
 const normMk = (m) => {
   m = String(m || "").trim();
@@ -79,8 +78,7 @@ function metrics(c) {
     return { ...c.summary, latest: c.financials.at(-1) || c.summary.latest };
   const m = { per: null, pbr: null, roe: null, annDiv: null, niRatio: null, latest: null };
   const f = sortedFin(c);
-  if (c.waiting)
-    return '<div class="prev empty">' + rib + '<span class="hint">실적 불러오는 중…</span></div>';
+  if (c.waiting) return m;
   if (!f.length) return m;
   m.latest = f[f.length - 1];
   const ttm = f.slice(-4).reduce((s, x) => s + x.net, 0);
@@ -136,14 +134,13 @@ function latestMemo(c) {
   return m.length ? m[m.length - 1] : null;
 }
 function schedule(c) {
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const cy = today.getFullYear(),
+  const today = new Date(todayStr() + "T00:00:00Z");
+  const cy = today.getUTCFullYear(),
     ds = c.dividends || [],
     out = [];
   const hasCy = ds.some((d) => d.date.slice(0, 4) === String(cy));
   ds.forEach((d) => {
-    const t = new Date(d.date + "T00:00:00");
+    const t = new Date(d.date + "T00:00:00Z");
     const diff = Math.round((t - today) / 864e5);
     if (diff >= 0) out.push({ c, date: d.date, amount: num(d.amount), diff, est: false });
   });
@@ -153,7 +150,7 @@ function schedule(c) {
       .sort((a, b) => a.date.localeCompare(b.date))
       .pop();
     const p = cy + "-" + last.date.slice(5),
-      t = new Date(p + "T00:00:00");
+      t = new Date(p + "T00:00:00Z");
     if (!isNaN(t.getTime())) {
       const diff = Math.round((t - today) / 864e5);
       if (diff >= 0) out.push({ c, date: p, amount: num(last.amount), diff, est: true });
@@ -214,22 +211,75 @@ function cmpNull(a, b, dir) {
   if (b === null) return -1;
   return dir * (a - b);
 }
+function resetSearch() {
+  $("dueSoon").setAttribute("aria-pressed", "false");
+  $("yield3").setAttribute("aria-pressed", "false");
+  $("sortSelect").value = "name";
+  tabOp = "전체";
+  renderTabs();
+  clearSearch();
+}
+function searchText(text) {
+  return String(text || "")
+    .toLowerCase()
+    .replace(/[\s·,+.()-]/g, "");
+}
+function companyText(c) {
+  const initials = String(c.name || "").replace(
+    /[가-힣]/g,
+    (x) => "ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ"[Math.floor((x.charCodeAt(0) - 44032) / 588)],
+  );
+  return searchText(
+    [
+      c.name,
+      initials,
+      c.code,
+      c.market,
+      c.sector,
+      c.features,
+      c.opinion,
+      ...(c.memos || []).map((m) => m.memo),
+    ].join("|"),
+  );
+}
 function getList() {
   let l = state.companies.slice();
   if (tabOp !== "전체") l = l.filter((c) => (c.opinion || "미설정") === tabOp);
-  if (query) {
-    const q = query.toLowerCase();
-    l = l.filter((c) =>
-      [c.name, c.code, c.sector, c.features, (latestMemo(c) || {}).memo].some((v) =>
-        (v || "").toLowerCase().includes(q),
-      ),
-    );
+  const tokens = query.split(/\s+/).map(searchText).filter(Boolean);
+  if (tokens.length)
+    l = l.filter((c) => {
+      const text = companyText(c);
+      return tokens.every((t) => text.includes(t));
+    });
+  const soon = $("dueSoon").getAttribute("aria-pressed") === "true";
+  const high = $("yield3").getAttribute("aria-pressed") === "true";
+  const next = new Map();
+  if (soon || $("sortSelect").value === "date") {
+    const today = todayStr();
+    for (const c of l) {
+      let first = "";
+      for (const d of c.dividends || [])
+        if (d.date >= today && (!first || d.date < first)) first = d.date;
+      if (first) next.set(c, Date.parse(first));
+    }
+    const end = Date.parse(today) + 30 * 864e5;
+    if (soon) l = l.filter((c) => next.get(c) < end);
   }
+  if (high) l = l.filter((c) => !c.customFinance && c.summary?.annDiv >= 3);
+  $("resetSearch").hidden = !(
+    soon ||
+    high ||
+    query ||
+    tabOp !== "전체" ||
+    $("sortSelect").value !== "name"
+  );
   const M = new Map(l.map((c) => [c, metrics(c)]));
   const s = $("sortSelect").value,
     rank = { 상: 0, 중: 1, 하: 2 };
   const byName = (a, b) => a.name.localeCompare(b.name, "ko");
   if (s === "name") l.sort(byName);
+  else if (s === "date")
+    l.sort((a, b) => cmpNull(next.get(a) ?? null, next.get(b) ?? null, 1) || byName(a, b));
   else if (s === "opinion")
     l.sort(
       (a, b) =>
@@ -275,10 +325,22 @@ function previewHtml(c, m) {
       esc(flags.map((x) => (x.memo ? x.flag + "(" + x.memo + ")" : x.flag)).join(" · ")) +
       "</div>"
     : "";
-  if (c.waiting)
-    return '<div class="prev empty">' + rib + '<span class="hint">실적 불러오는 중…</span></div>';
-  if (!f.length)
-    return '<div class="prev empty">' + rib + '<span class="hint">공개된 실적 없음</span></div>';
+  if (c.waiting || !f.length) {
+    const yieldInfo =
+      m.annDiv == null
+        ? ""
+        : '<div class="ratio">1년 배당수익률 <b>' + m.annDiv.toFixed(2) + "%</b></div>";
+    const message = c.waiting ? "실적 불러오는 중…" : "공개된 실적 없음";
+    return (
+      '<div class="prev empty">' +
+      rib +
+      "<div>" +
+      yieldInfo +
+      '<div class="hint">' +
+      message +
+      "</div></div></div>"
+    );
+  }
   const ym = c.years && !c.customFinance ? c.years : yearMap(f),
     years = Object.keys(ym)
       .map(Number)
@@ -293,7 +355,9 @@ function previewHtml(c, m) {
     "</b> · ROE <b>" +
     T(m.roe, "%") +
     "</b></div>" +
-    '<div class="ratio">연간배당율 <b>' +
+    '<div class="ratio">' +
+    (c.summary && !c.customFinance ? "1년 배당수익률" : "전년 배당률 합계") +
+    " <b>" +
     T(m.annDiv, "%") +
     "</b> · 당기순이익률(전년대비) <b>" +
     T(m.niRatio, "%") +
@@ -355,14 +419,14 @@ function cardHtml(c, m) {
   if (nx) {
     const yt = yieldText(nx.amount, c.price);
     dl =
-      '<div class="line">📅 다음 배당기준일 <b>D-' +
+      '<div class="line">다음 배당기준일 <b>D-' +
       (nx.diff === 0 ? "DAY" : nx.diff) +
       "</b> " +
       sd(nx.date) +
       (nx.est ? " (전년도 기준 예상)" : "") +
       (nx.amount !== null
         ? " · 배당금 <b>" + fmt(nx.amount) + "원" + (yt ? "(" + yt + ")" : "") + "</b>"
-        : "") +
+        : " · 주당배당금 미정") +
       "</div>";
   }
   const dh = (c.dividends || [])
@@ -371,7 +435,7 @@ function cardHtml(c, m) {
     .slice(0, 4);
   if (dh.length)
     dl +=
-      '<div class="line">💰 배당기준일 ' +
+      '<div class="line">배당기준일 ' +
       dh
         .map(
           (d) =>
@@ -424,6 +488,12 @@ function renderList() {
   pending = [];
   const { l, M } = getList(),
     el = $("list");
+  $("matchCount").textContent = fmt(l.length) + "개 기업";
+  if (quoteDate) {
+    const stamp = document.createElement("small");
+    stamp.textContent = quoteDate.replaceAll("-", ".") + " 시세 기준";
+    $("matchCount").append(stamp);
+  }
   if (!state.companies.length) {
     el.innerHTML =
       '<div class="empty-state">🔎<br><br>등록된 기업이 없어요.<br>오른쪽 아래 + 버튼으로 추가해보세요.</div>';
@@ -1213,7 +1283,7 @@ function allSchedule() {
   return state.companies.flatMap(schedule).sort((a, b) => a.diff - b.diff);
 }
 function showDividendPopup() {
-  $("divTitle").textContent = "📅 배당예정";
+  $("divTitle").textContent = "예정 배당기준일";
   popupList(allSchedule());
   openOv("divOverlay");
 }

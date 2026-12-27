@@ -1,31 +1,53 @@
-import { useState } from "react";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { useMemo, useState } from "react";
+import { ChevronLeft, ChevronRight, Heart, CalendarClock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Company } from "./Common";
-import { monthOf, monthDay, won, fmt, type SearchStock } from "./lib/domain";
+import { monthOf, monthDay, won, fmt, countdown, dateFmt, type SearchStock } from "./lib/domain";
 export function Calendar({
   stocks,
+  fav,
   today,
   open,
 }: {
   stocks: SearchStock[];
+  fav: string[];
   today: string;
   open: (code: string) => void;
 }) {
   const [month, change] = useState(monthOf(today)),
     [day, pick] = useState(""),
     [mode, view] = useState<"date" | "payment">("date");
-  const events = stocks
-    .flatMap((s) =>
-      s.events.filter((e) => e[mode]?.startsWith(month)).map((e) => ({ s, e, d: e[mode]! })),
-    )
-    .sort((a, b) => a.d.localeCompare(b.d));
+  const [personal, setPersonal] = useState(false);
+  const [limit, more] = useState(50);
+  const { events, counts, next } = useMemo(() => {
+    const watched = new Set(fav);
+    const events: { s: SearchStock; e: SearchStock["events"][number]; d: string }[] = [];
+    const counts = new Map<string, number>();
+    let next = "";
+    for (const s of stocks) {
+      if (personal && !watched.has(s.code)) continue;
+      for (const e of s.events) {
+        const d = e[mode];
+        if (!d) continue;
+        if (d >= today && (!next || d < next)) next = d;
+        if (!d.startsWith(month)) continue;
+        counts.set(d, (counts.get(d) ?? 0) + 1);
+        events.push({ s, e, d });
+      }
+    }
+    events.sort((a, b) => a.d.localeCompare(b.d));
+    return { events, counts, next };
+  }, [stocks, month, mode, today, fav, personal]);
+  function selectDay(d: string) {
+    pick(d);
+    more(50);
+  }
   const first = new Date(month + "-01T00:00Z").getUTCDay();
   const length = new Date(Date.parse(monthOf(month, 1) + "-01") - 86400000).getUTCDate();
   const rows = day ? events.filter((e) => e.d === day) : events;
   function setMonth(v: string) {
     change(v);
-    pick("");
+    selectDay("");
   }
   return (
     <section className="calendar-page">
@@ -36,7 +58,7 @@ export function Calendar({
             aria-pressed={mode === "date"}
             onClick={() => {
               view("date");
-              pick("");
+              selectDay("");
             }}
           >
             배당기준일
@@ -45,12 +67,41 @@ export function Calendar({
             aria-pressed={mode === "payment"}
             onClick={() => {
               view("payment");
-              pick("");
+              selectDay("");
             }}
           >
             지급 예정일
           </button>
         </div>
+      </div>
+      <div className="cal-tools">
+        <button
+          className="personal-cal"
+          aria-pressed={personal}
+          onClick={() => {
+            setPersonal(!personal);
+            selectDay("");
+          }}
+        >
+          <Heart size={15} fill={personal ? "currentColor" : "none"} />
+          관심 종목만
+        </button>
+        {next && (
+          <button
+            className="next-cal"
+            onClick={() => {
+              change(next.slice(0, 7));
+              selectDay(next);
+            }}
+          >
+            <CalendarClock size={15} />
+            가장 가까운 일정{" "}
+            <strong>
+              {dateFmt(next)} · {countdown(next, today)}
+            </strong>
+            <ChevronRight size={14} />
+          </button>
+        )}
       </div>
       <div className="month-head">
         <button
@@ -80,19 +131,21 @@ export function Calendar({
           ))}
           {Array.from({ length }, (_, i) => {
             const d = month + "-" + String(i + 1).padStart(2, "0");
-            const count = events.filter((e) => e.d === d).length;
+            const count = counts.get(d) ?? 0;
             return (
               <button
                 className={d === today ? "today" : ""}
                 key={d}
                 aria-pressed={d === day}
-                onClick={() => pick(day === d ? "" : d)}
+                aria-label={monthDay(d) + " 일정 " + count + "건"}
+                aria-current={d === today ? "date" : undefined}
+                onClick={() => selectDay(day === d ? "" : d)}
               >
                 <b>{i + 1}</b>
                 {count > 0 && (
                   <span>
                     {count}
-                    <span>개</span>
+                    <span>건</span>
                   </span>
                 )}
               </button>
@@ -102,18 +155,32 @@ export function Calendar({
         <div className="event-list">
           <div className="between">
             <h3>
-              {day ? monthDay(day) : "이번 달 전체"} <small>{fmt(rows.length)}건</small>
+              {day ? monthDay(day) : +month.slice(5) + "월 전체"} <small>{fmt(rows.length)}건</small>
             </h3>
-            {day && <button onClick={() => pick("")}>전체 보기</button>}
+            {day && <button onClick={() => selectDay("")}>전체 보기</button>}
           </div>
-          {!rows.length && <p className="empty-small">확인된 일정이 없어요.</p>}
-          {rows.map(({ s, d, e }) => (
+          {!rows.length && (
+            <p className="empty-small">
+              {personal && !fav.length
+                ? "종목 옆 하트를 누르면 관심 종목의 일정을 모아 볼 수 있어요."
+                : "확인된 일정이 없어요."}
+            </p>
+          )}
+          {rows.slice(0, limit).map(({ s, d, e }) => (
             <button className="cal-event" key={d + s.code + e.id} onClick={() => open(s.code)}>
-              <span>{d.slice(5).replace("-", ".")}</span>
+              <span>
+                {d.slice(5).replace("-", ".")}
+                <em>{countdown(d, today)}</em>
+              </span>
               <Company s={s} />
               <b>{e.amount == null ? "미정" : won(e.amount)}</b>
             </button>
           ))}
+          {rows.length > limit && (
+            <Button variant="secondary" className="w-full mt-3" onClick={() => more(limit + 50)}>
+              일정 더 보기 · {fmt(rows.length - limit)}건 남음
+            </Button>
+          )}
         </div>
       </div>
     </section>

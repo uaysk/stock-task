@@ -263,6 +263,8 @@ async function refresh() {
     const payload = await response.json();
     if ($("editOverlay").classList.contains("open")) return;
     version = response.headers.get("X-Market-Revision");
+    if (payload.today) marketToday = payload.today;
+    if (payload.date) quoteDate = payload.date;
     if (!payload.partial) {
       quotes.clear();
       accounts.clear();
@@ -287,6 +289,21 @@ const actions = {
     addDiv,
     addMemo,
     clearSearch,
+    toggleSoon: () => {
+      const active = $("dueSoon").getAttribute("aria-pressed") !== "true";
+      $("dueSoon").setAttribute("aria-pressed", String(active));
+      if (active) $("sortSelect").value = "date";
+      else if ($("sortSelect").value === "date") $("sortSelect").value = "name";
+      onSearch();
+    },
+    toggleYield: () => {
+      $("yield3").setAttribute(
+        "aria-pressed",
+        String($("yield3").getAttribute("aria-pressed") !== "true"),
+      );
+      onSearch();
+    },
+    resetSearch,
     closeOv,
     copyJson,
     delCompany,

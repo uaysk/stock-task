@@ -1,9 +1,10 @@
 import { useState, useEffect } from "react";
-import { ExternalLink, X, Check } from "lucide-react";
+import { ExternalLink, X, Check, Columns3 } from "lucide-react";
 import { Sheet, SheetContent, SheetDescription, SheetTitle, SheetClose } from "@/components/ui/sheet";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
-import { api, Company, Follow, InteractiveChart, usePoints } from "./Common";
+import { api } from "./lib/api";
+import { Company, Follow, InteractiveChart, usePoints } from "./Common";
 import {
   color,
   countdown,
@@ -19,6 +20,7 @@ import {
   type Note,
   type Maybe,
 } from "./lib/domain";
+import { DividendCalculator } from "./DividendCalculator";
 import type { Actions } from "./TableView";
 
 function Info({ items }: { items: [string, string][] }) {
@@ -187,16 +189,23 @@ function Journal({ note, save }: { note: Note; save: (n: Note) => void }) {
 }
 export function DetailView({
   stock: s,
+  compare,
+  compareFull,
   note,
   save,
   close,
   follow,
   fav,
   today,
-}: { stock: Stock; note: Note; save: (n: Note) => void; close: () => void; today: string } & Pick<
-  Actions,
-  "fav" | "follow"
->) {
+}: {
+  compare: () => void;
+  compareFull: boolean;
+  stock: Stock;
+  note: Note;
+  save: (n: Note) => void;
+  close: () => void;
+  today: string;
+} & Pick<Actions, "fav" | "follow">) {
   const [detail, set] = useState<Detail>(),
     [error, fail] = useState(false);
   const points = usePoints(s.code);
@@ -231,6 +240,14 @@ export function DetailView({
           <SheetTitle>
             <Company s={s} />
           </SheetTitle>
+          <button
+            className="icon-button"
+            aria-label={compareFull ? "비교 목록 관리" : s.name + " 종목 비교"}
+            title={compareFull ? "비교 목록 관리" : "종목 비교"}
+            onClick={compare}
+          >
+            <Columns3 size={18} />
+          </button>
           <Follow s={s} on={follow} fav={fav.includes(s.code)} />
           <SheetClose aria-label="상세 닫기" className="icon-button">
             <X size={21} />
@@ -266,6 +283,7 @@ export function DetailView({
                   ],
                 ]}
               />
+              <DividendCalculator s={s} />
               <h3>
                 배당 이력 <span className="subtle">{s.events.length}</span>
               </h3>

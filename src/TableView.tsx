@@ -6,6 +6,7 @@ import { Company, Follow, MiniChart } from "./Common";
 import {
   amountKR,
   color,
+  countdown,
   dateFmt,
   decimal,
   fmt,
@@ -79,10 +80,13 @@ const StockRow = memo(function StockRow({
           <TableCell className="cap-col">{amountKR(s.cap)}</TableCell>
           <TableCell className={"date-col " + (date && date >= today ? "soon" : "")}>
             {dateFmt(date)}
+            {date && date >= today && <span className="row-dday">{countdown(date, today)}</span>}
           </TableCell>
           <TableCell className="amount-col">
             {dividend && dps == null ? <span className="pending">미정</span> : won(dps)}
-            <span className="mobile-date">{dateFmt(date)}</span>
+            <span className={"mobile-date " + (date && date >= today ? "soon" : "")}>
+              {dateFmt(date)}
+            </span>
           </TableCell>
           <TableCell className={s.yield ? "yield-col yield-text" : "yield-col"}>
             {pct(s.yield)}

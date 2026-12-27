@@ -57,6 +57,12 @@ const other = {
   events: [],
 };
 const stocks = [searchable(company, note["001230"]), searchable(other)];
+test("future periods show the nearest event, historical periods show the latest", () => {
+  const f = { ...blank, dateFrom: "2026-03-01", dateTo: "2026-12-31" };
+  const find = (today) => matches(stocks, "001230", f, note, today)[0];
+  assert.equal(find("2026-03-01").date, "2026-03-31");
+  assert.equal(find("2027-01-01").date, "2026-09-30");
+});
 const match = (condition = {}, term = "") => matches(stocks, term, { ...blank, ...condition }, note);
 test("names, initial consonants, alphanumeric codes, note and multiple terms", () => {
   for (const term of ["ㅇㅅㅈㅈ", "예시 전자", "코스피 001", "신규 검토", "반도체 메모리"])

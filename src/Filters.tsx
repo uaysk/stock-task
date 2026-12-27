@@ -26,24 +26,15 @@ import {
   type Filters,
   type RangeKey,
   type Row,
-  type Bound,
+  changeBounds,
+  applied,
+  chips,
 } from "./lib/domain";
 import { Tip } from "./Common";
 
 type Apply = (f: Filters) => void;
 type FilterProps = { f: Filters; set: Apply };
-function changeBounds(f: Filters, key: RangeKey, pair: Bound) {
-  const ranges = { ...f.ranges };
-  if (pair[0] || pair[1]) ranges[key] = pair;
-  else delete ranges[key];
-  return { ...f, ranges };
-}
-const chips = {
-  type: ["보통주", "우선주"],
-  dividends: ["금액 공시", "금액 미정", "현금배당", "분기배당", "중간배당", "결산배당"],
-  trading: ["거래 중", "거래정지"],
-  opinion: ["상", "중", "하", "미설정"],
-} as const;
+
 function Choices({
   items,
   value,
@@ -316,22 +307,6 @@ function Quick({
       </PopoverContent>
     </Popover>
   );
-}
-function applied(f: Filters) {
-  const items: { label: string; clear: Filters }[] = [];
-  for (const k of Object.keys(chips) as (keyof typeof chips)[]) {
-    if (f[k])
-      items.push({ label: (k === "opinion" ? "투자의견 " : "") + f[k], clear: { ...f, [k]: "" } });
-  }
-  for (const k of numericKeys) {
-    const value = f.ranges[k];
-    if (value && k !== "yield")
-      items.push({
-        label: ranges[k][0] + " " + rangeLabel(value, ranges[k][1]),
-        clear: changeBounds(f, k, ["", ""]),
-      });
-  }
-  return items;
 }
 export function FilterBar({
   f,

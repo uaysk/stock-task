@@ -39,11 +39,8 @@ import {
   type Stock,
 } from "./lib/domain";
 
-export async function api<T>(path: string, signal?: AbortSignal): Promise<T> {
-  const response = await fetch("/api/" + path, { signal });
-  if (!response.ok) throw new Error(String(response.status));
-  return response.json();
-}
+import { api } from "./lib/api";
+
 export function Tip({ text, children }: { text: string; children?: ReactNode }) {
   return (
     <Tooltip>

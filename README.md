@@ -7,7 +7,25 @@
 | 배당로그 · 종목 필터와 배당 캘린더 | [배당로그](https://task-hj.uaysk.com/) | [기본 화면](http://127.0.0.1:8381/) |
 | 기업조회 · 카드와 분기별 그래프 | [기업조회](https://task-hj2.uaysk.com/) | [기업 카드](http://127.0.0.1:8381/classic) |
 
-[화면 예시와 OpenDART API 키 교체 방법](#opendart-api-키-교체) · [설치](#빠른-시작) · [Kubernetes](#kubernetes-설치)
+[탐색과 비교](#탐색과-비교) · [OpenDART API 키 교체](#opendart-api-키-교체) · [설치](#빠른-시작) · [Kubernetes](#kubernetes-설치)
+
+## 탐색과 비교
+
+| 종목 비교 | 배당금 계산기 | 배당 캘린더 |
+| --- | --- | --- |
+| <img src="docs/screenshots/compare-small.png" width="265" alt="세 종목의 수익률과 재무 지표 비교"> | <img src="docs/screenshots/payout.png" width="265" alt="주식 수와 기준일을 적용한 세전 금액 계산"> | <img src="docs/screenshots/next-calendar.png" width="265" alt="가장 가까운 배당기준일과 해당 종목"> |
+
+1. **30일 내 기준일**을 누르면 한국 날짜로 오늘부터 29일 뒤까지 조회한다. 한 종목에 해당 기간의 기준일이 여러 개라면 가장 가까운 날짜부터 보여준다.
+2. **내 조건**에서 이름을 입력하면 검색어, 필터, 정렬, 배당·재무 보기를 최대 12개까지 저장한다. 같은 이름으로 덮어쓰거나 삭제할 수 있다. 30일 조건을 불러오면 그날부터 다시 계산한다.
+3. **종목 비교**에서 현재 목록이나 관심 종목을 고른다. 검색창에서는 다른 종목을 찾을 수 있다. 두 종목을 고르면 비교표가 열리고 한 종목을 더 넣을 수 있다. 종목명을 눌러 상세 화면을 연다.
+4. **종목 상세 → 배당 → 배당금 계산기**에서 최근 1년 합계 또는 금액이 확인된 기준일을 고르고 주식 수를 입력한다. 같은 수량을 각 기준일에 보유했다고 가정한 세전 금액이다. 실제 지급액과 다를 수 있다.
+5. **배당 캘린더**에서 기준일과 지급 예정일을 전환한다. **관심 종목만**과 **가장 가까운 일정**을 함께 사용하면 검색 범위 안에서 오늘 이후 첫 일정으로 이동한다.
+
+검색 조건과 비교할 종목 코드는 현재 브라우저에 저장한다. 계산기에 입력한 수량은 저장하거나 서버에 보내지 않는다. 금액이 아직 정해지지 않은 일정은 **미정**, 확인할 자료가 없는 값은 **–**로 구분한다.
+
+[기업조회](https://task-hj2.uaysk.com/)에서는 `ㅅㅅㅈㅈ 코스피 005930`처럼 초성, 시장, 코드 등을 조합할 수 있다. **30일 내 기준일**과 **배당수익률 3% 이상**을 함께 적용할 수 있다. 수익률 조건은 서버가 최근 365일 자료로 산출한 값이 있는 종목에 적용하며, 개인 재무 수정값은 제외한다.
+
+구성과 참고 자료는 [탐색 화면 설계](docs/exploration.md)에 정리했다.
 
 ## 빠른 시작
 
@@ -102,6 +120,7 @@ STOCK_KEYRING=<OpenSSL로 생성한 암호화 키>
 | --- | --- |
 | <img src="docs/screenshots/dashboard.png" width="300" alt="배당로그 종목 탐색 화면의 상단 검색창 오른쪽 API 키 버튼"> | <img src="docs/screenshots/classic.png" width="300" alt="기업조회 삼성전자 카드 위 배당과 설정 사이의 API 키 버튼"> |
 | 검색창 오른쪽 **API 키**를 누른다. | 배당 버튼 옆 **API 키**를 누른다. |
+| <img src="docs/screenshots/dashboard-key.png" width="300" alt="배당로그의 새 API 키 등록 창"> | <img src="docs/screenshots/classic-key.png" width="300" alt="기업조회의 새 API 키 등록 창"> |
 
 1. **새 API 키**에 영문과 숫자로 구성된 40자리 키를 입력하고 **확인 후 교체**를 누른다.
 2. 수집기가 새 키로 OpenDART에 최근 7일간의 거래소 공시를 조회한다. 정상 응답이나 조회 결과 없음이 확인되면 키를 암호화해 저장한다.
@@ -196,6 +215,7 @@ npx playwright install chromium
 node tests/rotation.mjs
 npm run test:ui
 node tests/classic.mjs
+node tests/explore.mjs
 node tests/live.mjs
 ```
 

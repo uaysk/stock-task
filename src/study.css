@@ -1,0 +1,614 @@
+/* Exploration tools share the existing dark surfaces and semantic colors. */
+.heading {
+  gap: 15px;
+}
+.study-tools,
+.study-tools button,
+.screen-head,
+.screen-form,
+.saved-screen,
+.saved-screen > button:first-child,
+.cal-tools,
+.cal-tools button,
+.pick-head,
+.pick-head button,
+.pick-list button {
+  display: flex;
+  align-items: center;
+}
+.study-tools {
+  gap: 4px;
+  margin-left: auto;
+}
+.study-tools button,
+.cal-tools button,
+.pick-head button {
+  gap: 6px;
+  padding: 0 11px;
+  white-space: nowrap;
+  font-size: 14px;
+  font-weight: 570;
+  height: 36px;
+  border-radius: 10px;
+  color: var(--soft);
+}
+.study-tools button:hover,
+.pick-head button:hover,
+.cal-tools button:hover {
+  background: #ffffff09;
+  color: white;
+}
+.study-tools svg {
+  width: 16px;
+  height: 16px;
+}
+.study-tools button b {
+  font-size: 12px;
+  color: var(--mint);
+}
+.study-tools .compare-trigger {
+  background: #282a30;
+  color: #f2f3f6;
+}
+.study-tools .compare-trigger:hover {
+  background: #383b43;
+}
+.study-tools .soon-button[aria-pressed="true"],
+.cal-tools .personal-cal[aria-pressed="true"] {
+  color: var(--mint);
+  background: #53d6af16;
+}
+.stock-table .row-dday {
+  display: block;
+  font-size: 11px;
+  margin-top: 2px;
+  color: var(--mint);
+}
+.app-dialog.screens-dialog {
+  overflow: auto;
+  gap: 10px;
+}
+.screens-dialog form {
+  padding: 14px;
+  background: #121316;
+  border-radius: 14px;
+  margin: 6px 0;
+}
+.screen-description {
+  font-size: 13px;
+  color: #d7d9de;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  margin-bottom: 10px;
+}
+.screen-form {
+  gap: 8px;
+}
+.screen-form input {
+  min-width: 0;
+  font-size: 15px;
+}
+.screen-head {
+  justify-content: space-between;
+  margin: 6px 0 3px;
+}
+.screen-head button {
+  color: var(--mint);
+  font-size: 13px;
+}
+.screen-head small,
+.compare-dialog h2 small {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 500;
+}
+.saved-screen {
+  gap: 6px;
+}
+.saved-screen > button:first-child {
+  padding: 12px;
+  justify-content: space-between;
+  flex: 1;
+  min-width: 0;
+  gap: 10px;
+  text-align: left;
+  background: #ffffff06;
+  border-radius: 10px;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+}
+.saved-screen > button:first-child:hover {
+  background: #ffffff0c;
+}
+.saved-screen small {
+  display: block;
+  font-size: 12px;
+  color: var(--soft);
+  margin-top: 4px;
+}
+.saved-screen svg {
+  flex: none;
+}
+.app-dialog.compare-dialog {
+  width: min(750px, calc(100% - 26px));
+  max-width: none;
+  gap: 10px;
+  overflow: hidden;
+}
+.compare-dialog [data-slot="dialog-description"],
+.screens-dialog [data-slot="dialog-description"] {
+  font-size: 14px;
+  line-height: 1.55;
+  word-break: keep-all;
+  color: var(--soft);
+}
+.compare-picks {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 6px 0;
+  flex: none;
+}
+.compare-pick,
+.compare-slot {
+  position: relative;
+  min-height: 104px;
+  border-radius: 15px;
+  background: #292b31;
+}
+.compare-pick button:first-child,
+.compare-slot {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 10px 5px;
+  height: 100%;
+}
+.compare-pick button:last-child {
+  position: absolute;
+  right: 2px;
+  top: 2px;
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  color: var(--soft);
+  border-radius: 50%;
+}
+.compare-pick strong {
+  font-size: 15px;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.compare-pick small {
+  color: var(--soft);
+  font-size: 11px;
+}
+.compare-slot {
+  background: #121316;
+  color: var(--soft);
+  font-size: 13px;
+  gap: 8px;
+}
+.compare-slot svg {
+  color: var(--muted);
+}
+.compare-pick:hover,
+.compare-slot:hover {
+  background: #33363e;
+}
+.compare-pick button:last-child:hover {
+  background: #ffffff1c;
+}
+.compare-picker {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.compare-picker .inline-search {
+  background: #131417;
+  flex: none;
+  height: 44px;
+}
+.compare-picker .inline-search input {
+  font-size: 16px;
+}
+.compare-picker .inline-search input::placeholder {
+  font-size: 14px;
+}
+.pick-head {
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.pick-head button {
+  height: 32px;
+  font-size: 13px;
+  padding: 0 10px;
+}
+.pick-head [aria-pressed="true"] {
+  color: white;
+  background: #33363c;
+}
+.pick-head button:not([aria-pressed]) {
+  margin-left: auto;
+  color: var(--mint);
+}
+.pick-list,
+.comparison-scroll {
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #454850 transparent;
+}
+.pick-list {
+  height: min(355px, 42dvh);
+}
+.pick-list button {
+  gap: 14px;
+  width: 100%;
+  justify-content: space-between;
+  padding: 10px;
+  border-radius: 12px;
+  text-align: left;
+}
+.pick-list button:hover {
+  background: #ffffff08;
+}
+.pick-list button > span:nth-child(2) {
+  margin-left: auto;
+  text-align: right;
+  font-size: 14px;
+  white-space: nowrap;
+}
+.pick-list small {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+}
+.pick-list svg {
+  color: var(--soft);
+  flex: none;
+}
+.comparison {
+  width: 100%;
+  table-layout: fixed;
+  border-spacing: 0;
+  border-collapse: separate;
+  font-size: 14px;
+  text-align: right;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.comparison th,
+.comparison td {
+  padding: 11px 10px;
+  line-height: 1.4;
+}
+.comparison th:first-child {
+  width: 22%;
+  text-align: left;
+  font-weight: 500;
+  color: var(--soft);
+}
+.comparison thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: #27292e;
+}
+.comparison tbody tr:nth-child(even) {
+  background: #ffffff04;
+}
+.comparison tbody tr:hover {
+  background: #ffffff08;
+}
+.comparison .yield-bars td {
+  color: var(--mint);
+  font-size: 18px;
+  font-weight: 650;
+}
+.yield-bars td div {
+  background: #35373b;
+  margin: 6px 0 0;
+  height: 5px;
+  border-radius: 5px;
+}
+.yield-bars i {
+  background: var(--mint);
+  border-radius: inherit;
+  display: block;
+  height: 100%;
+}
+.comparison-scroll p {
+  color: var(--muted);
+  word-break: keep-all;
+  font-size: 13px;
+  padding: 14px 6px 0;
+  line-height: 1.6;
+}
+.cal-tools {
+  margin-top: 18px;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.cal-tools .personal-cal {
+  background: #24262b;
+}
+.cal-tools .next-cal {
+  font-size: 13px;
+  flex-wrap: wrap;
+  height: auto;
+  min-height: 34px;
+}
+.next-cal strong {
+  color: var(--mint);
+  font-weight: 600;
+}
+.cal-event em {
+  display: block;
+  font-style: normal;
+  color: var(--mint);
+  font-size: 11px;
+}
+.cal-event .company,
+.pick-list .company {
+  min-width: 0;
+}
+@media (max-width: 1000px) {
+  .heading {
+    gap: 8px;
+  }
+  .study-tools button {
+    padding: 0 7px;
+    font-size: 13px;
+  }
+  .heading-left .asof {
+    display: none;
+  }
+}
+@media (max-width: 830px) {
+  .heading {
+    flex-wrap: wrap;
+  }
+  .heading-left .asof {
+    display: flex;
+  }
+  .study-tools {
+    order: 3;
+    width: 100%;
+    margin-left: 0;
+    gap: 6px;
+  }
+  .study-tools .soon-button {
+    margin-right: auto;
+  }
+  .study-tools button {
+    font-size: 13px;
+    padding: 0 10px;
+    background: #191b1f;
+  }
+}
+@media (max-width: 590px) {
+  .heading-left .asof {
+    display: none;
+  }
+  .study-tools button {
+    padding: 0 8px;
+    gap: 4px;
+    height: 33px;
+    font-size: 12px;
+  }
+  .study-tools svg {
+    width: 14px;
+    height: 14px;
+  }
+  .study-tools {
+    gap: 4px;
+  }
+  .app-dialog.compare-dialog {
+    padding: 14px 12px;
+    gap: 6px;
+  }
+  .compare-dialog [data-slot="dialog-description"] {
+    font-size: 12px;
+  }
+  .compare-picks {
+    gap: 6px;
+  }
+  .compare-pick,
+  .compare-slot {
+    min-height: 86px;
+    border-radius: 12px;
+  }
+  .compare-pick .company-logo {
+    width: 26px;
+    height: 26px;
+  }
+  .compare-pick strong,
+  .compare-slot {
+    font-size: 12px;
+  }
+  .compare-pick button:last-child {
+    top: -3px;
+    right: -3px;
+  }
+  .comparison {
+    font-size: 12px;
+  }
+  .comparison th,
+  .comparison td {
+    padding: 9px 4px;
+  }
+  .comparison th:first-child {
+    width: 24%;
+    font-size: 11px;
+  }
+  .comparison .yield-bars td {
+    font-size: 14px;
+  }
+  .comparison-scroll p {
+    font-size: 12px;
+  }
+  .pick-list button {
+    gap: 7px;
+    padding: 9px 5px;
+  }
+  .pick-list .company {
+    gap: 7px;
+  }
+  .pick-list small {
+    font-size: 11px;
+  }
+  .pick-list .name-text {
+    font-size: 14px;
+  }
+  .pick-head button {
+    font-size: 12px;
+    padding: 0 6px;
+  }
+  .cal-tools {
+    gap: 6px;
+    margin-top: 12px;
+  }
+  .cal-tools .next-cal {
+    padding: 0 3px;
+    font-size: 12px;
+    gap: 4px;
+  }
+  .cal-tools .next-cal svg:first-child {
+    display: none;
+  }
+  .cal-tools .personal-cal {
+    font-size: 12px;
+    padding: 0 9px;
+  }
+  .month-head {
+    margin: 14px 0;
+  }
+  .panel-head .icon-button {
+    flex-shrink: 0;
+  }
+}
+@media (max-width: 370px) {
+  .study-tools button {
+    padding: 0 6px;
+    font-size: 11.5px;
+  }
+  .study-tools .soon-button svg {
+    display: none;
+  }
+  .compare-pick button:last-child {
+    width: 23px;
+    height: 23px;
+  }
+  .comparison {
+    font-size: 11px;
+  }
+  .comparison th:first-child {
+    font-size: 10.5px;
+  }
+  .pick-list .stock-meta {
+    font-size: 10px;
+  }
+}
+@media (max-height: 550px) {
+  .app-dialog.compare-dialog {
+    overflow: auto;
+  }
+  .compare-picker,
+  .comparison-scroll {
+    flex: none;
+  }
+}
+.payout {
+  background: #222429;
+  border-radius: 13px;
+  margin: 10px 0 2px;
+}
+.payout summary {
+  padding: 14px;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+}
+.payout summary::-webkit-details-marker {
+  display: none;
+}
+.payout summary svg:last-child {
+  margin-left: auto;
+  color: var(--muted);
+}
+.payout[open] summary svg:last-child {
+  transform: rotate(180deg);
+}
+.payout-form {
+  padding: 0 14px 14px;
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(85px, 1fr);
+  gap: 12px;
+}
+.payout-form label {
+  font-weight: 500;
+  color: var(--soft);
+  font-size: 13px;
+}
+.payout-form select,
+.payout-form input {
+  margin-top: 5px;
+  padding: 0 8px;
+  border-radius: 9px;
+  height: 40px;
+  width: 100%;
+  min-width: 0;
+  font-size: 14px;
+  color: white;
+  background: #15161a;
+}
+.payout-form p,
+.payout-total {
+  grid-column: 1/-1;
+  word-break: keep-all;
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.6;
+}
+.payout-total {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  font-size: 13px;
+  color: var(--soft);
+}
+.payout-total output {
+  font-weight: 650;
+  color: var(--mint);
+  font-size: 17px;
+}
+@media (max-width: 480px) {
+  .payout-form {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  .payout-form input {
+    font-size: 16px;
+  }
+}
+
+.pick-list .more-picks {
+  justify-content: center;
+  color: var(--soft);
+  font-size: 13px;
+  background: #ffffff06;
+}

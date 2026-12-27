@@ -109,6 +109,15 @@ textarea.big{min-height:90px;font-size:12px}
 #dartResult:empty{display:none}
 .dart-link{width:100%;margin-bottom:16px}
 @media(max-width:360px){.hbtns{gap:5px}.hbtns .icon-btn{padding:0 7px}}
+.fast-filters{display:flex;align-items:center;gap:6px;margin-bottom:12px;flex-wrap:wrap}
+.fast-filters button{border:0;border-radius:9px;font:inherit;font-weight:600;font-size:12px;padding:9px 10px;background:var(--surface2);color:var(--text2);cursor:pointer}
+.fast-filters button[aria-pressed=true]{background:#2fd98a20;color:var(--gain)}
+#resetSearch{margin-left:auto;font-size:11px;background:none;padding:7px 3px}
+.sort-row{align-items:center;justify-content:space-between;gap:6px}
+.sort-row select{max-width:51%;min-width:0}
+#matchCount{font-size:12px;font-weight:700;color:var(--text2)}
+#matchCount small{display:block;font-weight:500;color:var(--text3);margin-top:3px;font-size:11px}
+@media(max-width:370px){.fast-filters button{padding:9px 7px;font-size:11px}.search-row input::placeholder{font-size:12px}}
 </style>
 </head>
 <body>
@@ -123,17 +132,24 @@ textarea.big{min-height:90px;font-size:12px}
 
 <div class="container">
   <div class="search-row">
-    <input type="text" id="searchInput" placeholder="종목명, 코드, 업종, 기업특징 검색" data-input="onSearch">
-    <button class="search-clear" id="searchClear" data-click="clearSearch">✕</button>
+    <input type="text" id="searchInput" aria-label="기업 검색" placeholder="초성·종목코드·업종 검색 (예: ㅅㅅㅈㅈ 코스피)" data-input="onSearch">
+    <button class="search-clear" aria-label="검색어 지우기" id="searchClear" data-click="clearSearch">✕</button>
   </div>
   <div class="tabs" id="tabs"></div>
+  <div class="fast-filters">
+    <button type="button" data-click="toggleSoon" aria-pressed="false" id="dueSoon">30일 내 기준일</button>
+    <button type="button" data-click="toggleYield" aria-pressed="false" id="yield3">배당수익률 3% 이상</button>
+    <button type="button" data-click="resetSearch" id="resetSearch" hidden>초기화</button>
+  </div>
   <div class="sort-row">
-    <select id="sortSelect" data-change="sortList">
+    <span id="matchCount" aria-live="polite"></span>
+    <select aria-label="기업 정렬" id="sortSelect" data-change="sortList">
       <option value="name" selected>이름순</option>
       <option value="opinion">투자의견순 (상→중→하)</option>
       <option value="niRatio">당기순이익률순 (전년대비)</option>
       <option value="pbr">PBR 낮은순</option>
-      <option value="div">배당율순</option>
+      <option value="div">배당수익률 높은순</option>
+      <option value="date">기준일 가까운순</option>
       <option value="finOld">최근 분기 기업실적 미입력순</option>
     </select>
   </div>

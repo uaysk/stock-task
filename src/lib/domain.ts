@@ -240,8 +240,8 @@ export function searchable(stock: Stock, note?: Note): SearchStock {
     ].join("|"),
   };
 }
-export function latest(s: Stock, filters: Filters) {
-  return s.events.find((d) => {
+export function latest(s: Stock, filters: Filters, today?: string) {
+  const matchesEvent = (d: Dividend) => {
     if (
       (filters.dateFrom || filters.dateTo) &&
       (!d.date || d.date < filters.dateFrom || (!!filters.dateTo && d.date > filters.dateTo))
@@ -257,7 +257,11 @@ export function latest(s: Stock, filters: Filters) {
     )
       return false;
     return true;
-  });
+  };
+  // Server events are newest first. In a future interval show the next milestone.
+  return today && filters.dateFrom >= today
+    ? s.events.findLast(matchesEvent)
+    : s.events.find(matchesEvent);
 }
 export function rangeLabel([min, max]: Bound, suffix: string) {
   return min && max
@@ -267,6 +271,34 @@ export function rangeLabel([min, max]: Bound, suffix: string) {
       : max
         ? fmt(+max) + suffix + " 이하"
         : "";
+}
+export function changeBounds(f: Filters, key: RangeKey, pair: Bound) {
+  const ranges = { ...f.ranges };
+  if (pair[0] || pair[1]) ranges[key] = pair;
+  else delete ranges[key];
+  return { ...f, ranges };
+}
+export const chips = {
+  type: ["보통주", "우선주"],
+  dividends: ["금액 공시", "금액 미정", "현금배당", "분기배당", "중간배당", "결산배당"],
+  trading: ["거래 중", "거래정지"],
+  opinion: ["상", "중", "하", "미설정"],
+} as const;
+export function applied(f: Filters) {
+  const items: { label: string; clear: Filters }[] = [];
+  for (const k of Object.keys(chips) as (keyof typeof chips)[]) {
+    if (f[k])
+      items.push({ label: (k === "opinion" ? "투자의견 " : "") + f[k], clear: { ...f, [k]: "" } });
+  }
+  for (const k of numericKeys) {
+    const value = f.ranges[k];
+    if (value && k !== "yield")
+      items.push({
+        label: ranges[k][0] + " " + rangeLabel(value, ranges[k][1]),
+        clear: changeBounds(f, k, ["", ""]),
+      });
+  }
+  return items;
 }
 export function isActive(f: Filters) {
   return !!(
@@ -291,7 +323,13 @@ function metric(row: Row, k: SortKey) {
   if (k === "date" || k === "dps") return row[k];
   return row.s[k];
 }
-export function matches(stocks: SearchStock[], term: string, filters: Filters, notes: Notes) {
+export function matches(
+  stocks: SearchStock[],
+  term: string,
+  filters: Filters,
+  notes: Notes,
+  today?: string,
+) {
   const tokens = term.split(/\s+/).map(normalize).filter(Boolean);
   const entries = Object.entries(filters.ranges) as [RangeKey, Bound][];
   const rows: Row[] = [];
@@ -305,7 +343,7 @@ export function matches(stocks: SearchStock[], term: string, filters: Filters, n
     if (filters.trading && (filters.trading === "거래정지") !== s.halted) continue;
     if (filters.opinion && filters.opinion !== (notes[s.code]?.opinion || "미설정")) continue;
     if (tokens.some((x) => !s.search.includes(x))) continue;
-    const dividend = latest(s, filters);
+    const dividend = latest(s, filters, today);
     if ((filters.dividends || filters.dateFrom || filters.dateTo) && !dividend) continue;
     const row = { s, dividend, dps: dividend?.amount ?? null, date: dividend?.date ?? null };
     if (
